@@ -108,7 +108,12 @@ const BASEMAPS = {
   gelap: { base: ESRI("World_Dark_Gray_Base"), filter: "" },
 };
 
-L.control.attribution({ prefix: false, position: "bottomright" }).addTo(map);
+/* Kredit sumber data. Dulu kontrol atribusi Leaflet berdiri di pojok kanan
+   bawah, tapi isinya cuma "Tiles (c) Esri" dan asal datanya sendiri tidak
+   pernah disebut. Sekarang semuanya ada di kartu .kredit di atas legenda,
+   sejajar dengan Atmosight dan Smokewatch. */
+const KREDIT_DATA = "Generated using E.U. Copernicus Marine Service Information (CMEMS, Mercator Ocean). Indeks dari NOAA OISST dan NOAA CPC, diolah ulang oleh Envirocircle.";
+const KREDIT_ALAS = "Peta dasar \u00a9 Esri";
 /* Opsi ubin DISAMAKAN dengan Atmosight. updateWhenZooming:false menunda
    permintaan ubin sampai zoom selesai, jadi yang diminta cuma satu
    tingkat yang sudah mapan, bukan tingkat setengah jalan di tengah
@@ -139,8 +144,8 @@ const TILE_OPT = { crossOrigin: true, maxZoom: 16, maxNativeZoom: 16,
    seketika. Atmosight tidak pernah kena sebab alasnya cuma satu dan tidak
    pernah ditukar. */
 const BASE_TILE = {
-  batu:  L.tileLayer(BASEMAPS.batu.base,  { ...TILE_OPT, pane: "basemap", attribution: "Tiles &copy; Esri" }),
-  gelap: L.tileLayer(BASEMAPS.gelap.base, { ...TILE_OPT, pane: "basemap", attribution: "Tiles &copy; Esri" }),
+  batu:  L.tileLayer(BASEMAPS.batu.base,  { ...TILE_OPT, pane: "basemap" }),
+  gelap: L.tileLayer(BASEMAPS.gelap.base, { ...TILE_OPT, pane: "basemap" }),
 };
 let bmNow = "batu";
 BASE_TILE.batu.addTo(map);
@@ -1008,6 +1013,8 @@ function togglePlay() {
   else clearInterval(playTimer);
 }
 $("play-btn").addEventListener("click", togglePlay);
+{ const kd = $("kredit-data"); if (kd) kd.textContent = KREDIT_DATA;
+  const ka = $("kredit-alas"); if (ka) ka.textContent = KREDIT_ALAS; }
 document.querySelectorAll(".layer-btn").forEach((b) => b.addEventListener("click", () => setLayer(b.dataset.layer)));
 $("index-toggle").addEventListener("click", (e) => e.currentTarget.parentElement.classList.toggle("open"));
 $("model-toggle").addEventListener("click", (e) => e.currentTarget.parentElement.classList.toggle("open"));

@@ -35,9 +35,12 @@
 // paling penting, isinya PENGAMATAN sedangkan dua yang lain ramalan.
 // Penanda `satelit` dibaca di beberapa tempat, jangan dihapus.
 const MODELS = {
-  cams:    { base: "../backend/smokewatch/data/output/cams/",                label: "ECMWF CAMS - 44 km",    dx: 0.4   },
-  wrfchem: { base: "../backend/smokewatch/data/output/wrfchem_9km_kimia/",   label: "Envirocircle WRFCHEM - 12 km", dx: 0.108, privat: true },
-  hima:    { base: "../backend/smokewatch/data/output/himawari/",            label: "Satelit Himawari-9", dx: 0.05, satelit: true },
+  cams:    { base: "../backend/smokewatch/data/output/cams/",                label: "ECMWF CAMS - 44 km",    dx: 0.4,
+             kredit: "Generated using Copernicus Atmosphere Monitoring Service Information (CAMS, ECMWF). Data diolah ulang oleh Envirocircle." },
+  wrfchem: { base: "../backend/smokewatch/data/output/wrfchem_9km_kimia/",   label: "Envirocircle WRFCHEM - 12 km", dx: 0.108, privat: true,
+             kredit: "Data: WRF-Chem, dijalankan Envirocircle di server ITERA." },
+  hima:    { base: "../backend/smokewatch/data/output/himawari/",            label: "Satelit Himawari-9", dx: 0.05, satelit: true,
+             kredit: "Citra Himawari-9 (c) JMA, diambil dari ember terbuka NOAA, diolah ulang oleh Envirocircle." },
 };
 
 /* Folder WRF meteo milik Atmosight. Dipakai CUMA untuk meminjam medan angin,
@@ -811,7 +814,7 @@ const map = L.map("map", {
   maxZoom: 9,
   zoomSnap: 0,             // izinkan zoom pecahan → bingkai bisa pas mengisi layar
   zoomControl: false,      // pakai tombol zoom neubrutalist sendiri
-  attributionControl: false, // kredit ditaruh di footer sidebar
+  attributionControl: false, // kredit ditaruh di kartu .kredit, di atas legenda
   maxBoundsViscosity: 1.0, // dinding keras: tak bisa geser keluar kotak
   preferCanvas: true,      // render vektor (batas) via Canvas: hanya yang masuk frame
   wheelPxPerZoomLevel: 120,// scroll-zoom lebih landai → terasa lebih mulus
@@ -847,9 +850,6 @@ const _alasOpts = {
   // Basemap Esri World Gray Canvas (GRATIS, tanpa API key). CARTO menghentikan
   // akses tanpa-key (tile bertempel watermark "API key required"), jadi pindah
   // ke Esri. Tanpa subdomain/{r}; nativenya sampai zoom 16.
-  attribution: (MODEL && MODEL.satelit)
-    ? 'Tiles &copy; Esri, Maxar, Earthstar Geographics | Data: Himawari-9 (NOAA)'
-    : 'Tiles &copy; Esri | Data: CAMS (Copernicus/ECMWF)',
   // Dinaikkan dari 12 jadi 16. Zoom-in maksimum peta sekarang ikut kerapatan
   // grid model dan bisa lewat 12, dan kalau alasnya berhenti duluan yang
   // kelihatan cuma latar polos. Alas Esri native sampai 16.
@@ -4261,6 +4261,13 @@ async function init() {
       if (host && freshBadge.parentElement !== host) host.insertBefore(freshBadge, host.firstChild);
     };
     placeFreshBadge();
+    /* Kredit sumber data. Diisi sekali saja sebab ganti model memuat ulang
+       halaman. Alasnya ikut PAKAI_CITRA, sama dengan tileLayer di atas. */
+    const kd = $("kredit-data"); if (kd) kd.textContent = (MODEL && MODEL.kredit) || "";
+    const ka = $("kredit-alas");
+    if (ka) ka.textContent = (MODEL && MODEL.satelit)
+      ? "Peta dasar \u00a9 Esri, Maxar, Earthstar Geographics"
+      : "Peta dasar \u00a9 Esri";
     window.addEventListener("resize", placeFreshBadge);
     // Dropdown legenda+threshold di banner indikasi siklon.
     $("cyc-note-toggle")?.addEventListener("click", () => $("cyc-note").classList.toggle("open"));

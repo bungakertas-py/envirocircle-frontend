@@ -289,6 +289,15 @@
         </div>
 
         <div class="legend-col">
+          <!-- Kredit sumber data. WAJIB, bukan hiasan. CMEMS minta kalimat
+               penyebutannya DITAMPILKAN, dan Esri juga minta alasnya
+               disebut. Dulu yang tampil cuma "Tiles (c) Esri" dari kontrol
+               atribusi Leaflet, tanpa satu pun sebutan asal datanya.
+               Kontrol itu dibuang, kreditnya kini semua di sini. -->
+          <div class="kredit">
+            <span id="kredit-data"></span>
+            <span class="kredit-alas" id="kredit-alas"></span>
+          </div>
           <!-- Ringkasan awam otomatis: kondisi ENSO/IOD kini + kecenderungan untuk Indonesia.
                Mengambang di ATAS legenda (position absolute) supaya bar legenda tidak terdorong naik. -->
           <div id="climate-brief" class="panel brief-card" hidden>

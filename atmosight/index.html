@@ -503,6 +503,17 @@
 
         <!-- legenda — bawah kanan (legenda ikon kondisi di atas, muncul saat toggle) -->
         <div class="legend-col">
+          <!-- Kredit sumber data. WAJIB, bukan hiasan. ECMWF open data itu
+               CC BY 4.0 yang mengharuskan kalimat penyebutannya DITAMPILKAN,
+               dan Esri juga minta alasnya disebut. Sebelum ini atribusinya
+               memang sudah ditulis di `attribution:` tileLayer, tapi petanya
+               dibuat dengan attributionControl: false sehingga tidak pernah
+               ada satu pun yang dirender. Teksnya diisi app.js, sebab syarat
+               tiap model berbeda dan ganti model memuat ulang halaman. -->
+          <div class="kredit">
+            <span id="kredit-data"></span>
+            <span class="kredit-alas" id="kredit-alas"></span>
+          </div>
           <!-- Tombol memunculkan lagi panel titik, DI ATAS bar legenda dan
                rata kanan, diminta pemilik. Sebelumnya mengambang bebas di
                pojok kanan bawah dan tertimpa bar legenda ini, jadi tidak

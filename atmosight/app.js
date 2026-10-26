@@ -62,10 +62,14 @@
 // berkasnya ada atau tidak, jadi kalau satu run gugur di tengah dan satu
 // berkas tidak tertulis, tombolnya hilang sendiri alih alih mengejar 404.
 const MODELS = {
-  gfs:         { base: "../backend/atmosight/data/output/gfs/",                 label: "NOAA/NCEP GFS - 28 km",         ekstra: true,  dx: 0.25,  warna: "#1679AB" },
-  ec9:         { base: "../backend/atmosight/data/output/ecmwf_9km/",           label: "ECMWF IFS - 9 km",        ekstra: false, dx: 0.1,   warna: "#7a3fb0", cadangan: "ecmwf_9km/" },
-  wrf9:        { base: "../backend/atmosight/data/output/wrfchem_9km_meteo/",   label: "Envirocircle WRF - 12 km",         ekstra: false, dx: 0.108, privat: true, warna: "#e4572e" },
-  hima:        { base: "../backend/atmosight/data/output/himawari/",            label: "Satelit Himawari-9",  ekstra: false, dx: 0.05,  satelit: true, cadangan: "himawari/" },
+  gfs:         { base: "../backend/atmosight/data/output/gfs/",                 label: "NOAA/NCEP GFS - 28 km",         ekstra: true,  dx: 0.25,  warna: "#1679AB",
+                 kredit: "Data: NOAA/NCEP GFS (domain publik), diolah ulang oleh Envirocircle." },
+  ec9:         { base: "../backend/atmosight/data/output/ecmwf_9km/",           label: "ECMWF IFS - 9 km",        ekstra: false, dx: 0.1,   warna: "#7a3fb0", cadangan: "ecmwf_9km/",
+                 kredit: "Based on data and products of the European Centre for Medium-Range Weather Forecasts (ECMWF). Lisensi CC BY 4.0, data diolah ulang oleh Envirocircle." },
+  wrf9:        { base: "../backend/atmosight/data/output/wrfchem_9km_meteo/",   label: "Envirocircle WRF - 12 km",         ekstra: false, dx: 0.108, privat: true, warna: "#e4572e",
+                 kredit: "Data: WRF-Chem, dijalankan Envirocircle di server ITERA." },
+  hima:        { base: "../backend/atmosight/data/output/himawari/",            label: "Satelit Himawari-9",  ekstra: false, dx: 0.05,  satelit: true, cadangan: "himawari/",
+                 kredit: "Citra Himawari-9 (c) JMA, diambil dari ember terbuka NOAA, diolah ulang oleh Envirocircle." },
 };
 
 
@@ -1153,7 +1157,7 @@ const map = L.map("map", {
   maxZoom: 9,
   zoomSnap: 0,             // izinkan zoom pecahan → bingkai bisa pas mengisi layar
   zoomControl: false,      // pakai tombol zoom neubrutalist sendiri
-  attributionControl: false, // kredit ditaruh di footer sidebar
+  attributionControl: false, // kredit ditaruh di kartu .kredit, di atas legenda
   maxBoundsViscosity: 1.0, // dinding keras: tak bisa geser keluar kotak
   preferCanvas: true,      // render vektor (batas) via Canvas: hanya yang masuk frame
   wheelPxPerZoomLevel: 120,// scroll-zoom lebih landai → terasa lebih mulus
@@ -1196,11 +1200,15 @@ let VIEW_CORE = L.latLngBounds([-28, 68], [28, 174]);
 const ATAS_SATELIT_URL =
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const PAKAI_CITRA = !!(MODEL && MODEL.satelit);
+/* Kredit alas peta, dipakai kartu kredit di atas legenda. Dulu ini opsi
+   `attribution:` di tileLayer di bawah, tapi petanya dibuat dengan
+   attributionControl: false jadi tidak pernah ada yang merendernya.
+   Kredit DATA-nya ada di MODELS[...].kredit, satu per model. */
+const KREDIT_ALAS = PAKAI_CITRA
+  ? "Peta dasar \u00a9 Esri, Maxar, Earthstar Geographics"
+  : "Peta dasar \u00a9 Esri";
 L.tileLayer(PAKAI_CITRA ? ATAS_SATELIT_URL
     : "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-  attribution: PAKAI_CITRA
-    ? 'Tiles &copy; Esri, Maxar, Earthstar Geographics | Data: Himawari-9 (NOAA)'
-    : 'Tiles &copy; Esri | Data: NOAA GFS',
   // Dinaikkan dari 12 jadi 16. Zoom-in maksimum peta sekarang ikut kerapatan
   // grid model dan bisa lewat 12, dan kalau alasnya berhenti duluan yang
   // kelihatan cuma latar hitam polos. Esri World Dark Gray native sampai 16.
@@ -7041,6 +7049,10 @@ async function init() {
     };
     placeFreshBadge();
     window.addEventListener("resize", placeFreshBadge);
+    /* Kredit sumber data. Diisi sekali saja sebab ganti model memuat ulang
+       halaman, lihat pendengar change pada #model-select. */
+    const kd = $("kredit-data"); if (kd) kd.textContent = MODEL.kredit || "";
+    const ka = $("kredit-alas"); if (ka) ka.textContent = KREDIT_ALAS;
     // Dropdown legenda+threshold di banner indikasi siklon.
     $("cyc-note-toggle")?.addEventListener("click", () => $("cyc-note").classList.toggle("open"));
     $("itcz-note-toggle")?.addEventListener("click", () => $("itcz-note").classList.toggle("open"));

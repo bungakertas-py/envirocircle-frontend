@@ -4433,3 +4433,38 @@ body { font-weight: 200; }
   .bd-kepala { flex-direction: column; gap: 4px; }
   .bd-legenda { gap: 4px 14px; }
 }
+
+/* =====================================================================
+   KREDIT SUMBER DATA, di atas legenda
+   Bukan hiasan. Lisensi sumbernya (CC BY 4.0 untuk ECMWF, Copernicus
+   untuk CAMS dan CMEMS) mengharuskan kalimat penyebutannya TAMPIL, bukan
+   cuma duduk di komentar kode. Esri juga minta alasnya disebut. Teksnya
+   sebetulnya sudah lama ada di `attribution:` tileLayer, tapi petanya
+   dibuat dengan attributionControl: false sehingga tidak pernah dirender
+   satu kali pun.
+
+   Rata kanan dan TANPA kotak, mengikuti aturan bagian bawah yang memang
+   tanpa kontainer. Yang menahan keterbacaannya halo teks, bukan latar.
+   ===================================================================== */
+.kredit {
+  max-width: 330px; margin-left: auto; margin-bottom: 8px;
+  text-align: right; font-size: 9px; font-weight: 200; line-height: 1.5;
+  letter-spacing: .01em; color: rgba(255, 255, 255, .62);
+  /* Tanpa kotak, jadi halonya sendiri yang menahan teks tetap terbaca di
+     atas peta terang maupun citra satelit. Scrim bawah sudah menggelapkan
+     sudut ini, halo ini untuk sisanya. */
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+  pointer-events: none;
+}
+.kredit-alas { display: block; margin-top: 2px; color: rgba(255, 255, 255, .42); }
+/* Panel titik terbuka, legendanya menciut, kartu ini ikut menciut supaya
+   tetap sepadan. Kelas .mb-buka dipasang ukurPanelBawah(). */
+.mb-buka .kredit {
+  max-width: 280px; margin-bottom: 5px; font-size: 8px; line-height: 1.4;
+}
+@media (max-width: 640px) {
+  /* Dipatok ke lebar JENDELA, bukan 100% induknya. Di HP .legend-col jadi
+     display:block di dalam .ui-bottom yang bermargin -20px, jadi 100% di
+     sini lebih lebar dari layar dan barisnya terpotong tepi kanan. */
+  .kredit { max-width: calc(100vw - 24px); margin-bottom: 4px; font-size: 8px; line-height: 1.4; }
+}
