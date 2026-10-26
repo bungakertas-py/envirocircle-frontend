@@ -2884,20 +2884,45 @@ body { font-weight: 200; }
    TANPA kontainer sama sekali. Yang punya kotak cuma simbol satuannya, dan
    kotaknya sama bentuknya dengan kotak waktu di sebelah kiri. */
 .legend-col { align-self: flex-end; }
+/* SATU BATANG UTUH, diminta pemilik 26 Oktober 2026 lengkap dengan
+   sketsanya. Kotak satuan MENYATU dengan pita warna, dipisah cuma oleh
+   satu garis, bukan berdiri sendiri dengan jarak di antaranya.
+
+   Bingkainya pindah dari .legend-head ke sini. Kalau dibiarkan di kotak
+   satuan, garis di tempat keduanya bertemu jadi dua lapis. */
 .legend-panel {
-  background: transparent; border: 0; box-shadow: none;
-  display: flex; align-items: center; gap: 12px; padding: 0;
+  background: transparent; box-shadow: none;
+  border: 1px solid rgba(255, 255, 255, .45); border-radius: 4px;
+  /* stretch, bukan center, supaya kotak satuan setinggi pita warna di
+     sebelahnya dan garis pemisahnya penuh dari atas sampai bawah. */
+  display: flex; align-items: stretch; gap: 0; padding: 0;
+  overflow: hidden;   /* sudutnya membulat ikut memotong sel warna di ujung */
 }
 .legend-head {
-  border: 1px solid rgba(255, 255, 255, .45); border-radius: 4px;
-  padding: 7px 12px; background: transparent;
+  display: flex; align-items: center;
+  border: 0; border-right: 1px solid rgba(255, 255, 255, .45);
+  border-radius: 0; padding: 7px 12px; background: transparent;
   color: #fff; font-size: 10px; font-weight: 300;
   letter-spacing: .14em; text-transform: uppercase;
 }
-/* Pita warnanya berdiri sendiri, tanpa bingkai dan tanpa sudut. Warna
-   selnya DATA, jadi dibiarkan apa adanya. */
+/* Antar sel warna TIDAK diberi garis. Warna selnya DATA, dan batas antar
+   warna sudah jadi pemisahnya sendiri. Yang digaris cuma sambungan ke
+   kotak satuan, sebab di situ memang tidak ada beda warna. */
 .legend { border: 0; border-radius: 0; overflow: visible; }
 .legend-cell { border: 0; border-right: 0; }
+@media (max-width: 640px) {
+  /* Legenda di HP SUDAH berupa batang tegak yang menyatu sejak dulu, kotak
+     satuan duduk di dasarnya lewat order 99. Yang kurang cuma jaraknya,
+     dan itu hilang sendiri sebab gap di atas sekarang 0. Bingkai dan garis
+     tegak dari aturan desktop dikembalikan supaya tidak ikut terbawa. */
+  .legend-panel { border: 0; border-radius: 0; }
+  /* Garis pemisahnya PUTIH, sama dengan yang mendatar, dan di tepi BAWAH
+     kotak satuan. Yang lama memakai --ink yang navy di tepi ATAS, dua
+     duanya salah: navy tak terlihat di atas peta gelap, dan tepi atas itu
+     sisi yang menghadap peta, bukan sisi yang menyambung ke pita warna.
+     Batang di HP itu column-reverse, jadi kotak satuan duduk di PUNCAK. */
+  .legend-head { border-right: 0; border-top: 0; border-bottom: 1px solid rgba(255, 255, 255, .45); }
+}
 
 /* Bagian bawah WAJIB diberi z-index. Dia elemen biasa tanpa posisi, sedangkan
    scrim itu berposisi dengan z-index 12, dan elemen berposisi selalu digambar
