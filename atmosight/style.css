@@ -4493,3 +4493,64 @@ body { font-weight: 200; }
      sini lebih lebar dari layar dan barisnya terpotong tepi kanan. */
   .kredit { max-width: calc(100vw - 24px); margin-bottom: 4px; font-size: 8px; line-height: 1.4; }
 }
+
+/* =====================================================================
+   STASIUN RADIOSONDE
+   Delapan titik tetap tempat balon cuaca dilepas. Ikonnya SVG dari
+   app.js, lihat IKON_SONDE, jadi di sini cuma bayangan dan gelembungnya.
+   ===================================================================== */
+.sonde-mark {
+  /* Bayangan tipis supaya bulatan birunya tidak lenyap di atas laut yang
+     juga biru. Tanpa ini dia hilang di layer Suhu dan Tekanan. */
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45));
+  cursor: pointer;
+}
+.sonde-mark:hover { filter: drop-shadow(0 0 4px rgba(93, 235, 215, .9)); }
+.sonde-pop-wrap .leaflet-popup-content-wrapper {
+  background: var(--paper); border: 0.7px solid var(--ink-20); border-radius: 4px;
+  box-shadow: none; padding: 0;
+}
+.sonde-pop-wrap .leaflet-popup-content { margin: 0; }
+.sonde-pop-wrap .leaflet-popup-tip { background: var(--paper); box-shadow: none; }
+.sonde-pop { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; }
+.sonde-pop-tag {
+  font-family: var(--font-mono); font-size: 8px; font-weight: 400;
+  letter-spacing: .14em; color: var(--ink-50);
+}
+.sonde-pop-nama { font-size: 13px; font-weight: 400; color: var(--ink); }
+.sonde-pop-kode {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 300; color: var(--ink-70);
+}
+.sonde-pop-ket {
+  margin: 5px 0 0; padding-top: 5px; border-top: 0.7px solid var(--ink-20);
+  font-size: 10px; font-weight: 200; line-height: 1.5; color: var(--ink-70);
+}
+
+/* =====================================================================
+   KARTU AKURASI, TABEL PER LEVEL
+   Cuma muncul di kartu radiosonde. Inilah satu satunya hal yang METAR
+   tidak bisa berikan, yaitu di lapisan mana modelnya kuat dan di mana
+   lemah. Urut 850 di bawah sampai 200 di atas, jadi terbaca seperti
+   potongan atmosfer yang berdiri.
+   ===================================================================== */
+.akr-lv-blok { margin-top: 16px; padding-top: 12px; border-top: 0.7px solid var(--ink-20); }
+.akr-lv-judul {
+  display: block; margin-bottom: 8px;
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--ink-50);
+}
+.akr-lv {
+  display: grid; grid-template-columns: 58px minmax(0, 1fr) 46px;
+  align-items: center; gap: 10px; margin-bottom: 5px;
+}
+.akr-lv-p { font-family: var(--font-mono); font-size: 10px; color: var(--ink-70); }
+.akr-lv-n { font-family: var(--font-mono); font-size: 10px; color: var(--ink); text-align: right; }
+.akr-bar--lv { height: 4px; }
+
+/* JEBAKAN LAMA, atribut hidden KALAH lawan display:flex milik .zoom.
+   Aturan yang ada cuma di dalam media query HP (#acc-badge[hidden] di
+   bagian tata letak HP), jadi di DESKTOP lencana yang disembunyikan
+   updateAkurasi tetap tergambar sebagai kotak kosong berisi ikon saja.
+   Sudah berlaku sejak dulu untuk model yang katalognya tanpa `akurasi`,
+   dan ketahuan waktu lencana sonde ditambahkan. */
+#acc-badge[hidden], #acc-badge-sonde[hidden] { display: none; }

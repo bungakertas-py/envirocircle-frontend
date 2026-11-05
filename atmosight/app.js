@@ -140,6 +140,34 @@ const MODEL_PAJANGAN = [
   { label: "WRFDA - 9 km" },
 ];
 
+/* ================= STASIUN RADIOSONDE =================
+   Delapan stasiun BMKG yang betul betul melepas balon dan pengamatannya
+   sampai ke luar negeri lewat GTS. Diverifikasi 27 Oktober 2026 dengan
+   menarik satu tahun riwayat tiap stasiun dari University of Wyoming,
+   ketersediaannya 94 sampai 99,7 persen sepanjang Januari sampai Oktober.
+
+   Koordinatnya dari berkas pengamatan itu sendiri, bukan dari daftar
+   bandara, sebab yang kita tandai TITIK PELEPASAN BALON dan itu belum
+   tentu sama persis dengan titik tengah bandaranya.
+
+   DIPATOK DI SINI, bukan diambil dari server. Stasiunnya tidak pindah, dan
+   menaruhnya di berkas terpisah cuma menambah satu permintaan jaringan
+   untuk delapan baris yang tidak pernah berubah.
+
+   `kode` itu nomor WMO, dan itu memang kode yang dipakai mengambil datanya.
+   Kode ICAO bandaranya sengaja TIDAK ditulis, sebab beberapa nama di sini
+   nama lama (Polonia, Jefman) dan menebak kodenya berisiko salah. */
+const STASIUN_SONDE = [
+  { kode: "96035", nama: "Medan / Polonia",          lat:   3.56, lon:  98.68 },
+  { kode: "96509", nama: "Tarakan / Juwata",         lat:   3.33, lon: 117.56 },
+  { kode: "96749", nama: "Jakarta / Soekarno-Hatta", lat:  -6.11, lon: 106.65 },
+  { kode: "96935", nama: "Surabaya / Juanda",        lat:  -7.36, lon: 112.76 },
+  { kode: "97180", nama: "Makassar / Hasanuddin",    lat:  -5.06, lon: 119.55 },
+  { kode: "97230", nama: "Denpasar / Ngurah Rai",    lat:  -8.75, lon: 115.16 },
+  { kode: "97372", nama: "Kupang / Eltari",          lat: -10.16, lon: 123.66 },
+  { kode: "97502", nama: "Sorong / Jefman",          lat:  -0.93, lon: 131.11 },
+];
+
 const _mp = new URLSearchParams(location.search).get("model");
 // Dijaga juga di sini, bukan cuma di dropdown. Kalau tidak, model yang sudah
 // dimatikan masih bisa dibuka orang cuma dengan mengetik ?model=wrf di alamat.
@@ -1316,6 +1344,13 @@ cyclonePane.style.zIndex = 664;
 const itczPane = map.createPane("itcz");
 itczPane.style.zIndex = 459;
 itczPane.style.pointerEvents = "none";
+
+/* Stasiun radiosonde. zIndex 665 di atas pane siklon (664) sebab ini titik
+   tetap yang harus selalu bisa diklik, sedangkan siklon berpindah pindah.
+   pointerEvents DIBIARKAN auto, beda dengan pane fitur lain, sebab seluruh
+   gunanya memang untuk diklik. */
+const sondePane = map.createPane("sonde");
+sondePane.style.zIndex = 665;
 
 /* MJO: pita bujur, latar paling bawah di antara lapisan fitur. zIndex 448
    SENGAJA di bawah pane admin (450) supaya garis batas provinsi tetap tajam
@@ -4402,21 +4437,41 @@ function akrBulan(t) {
 /* "METAR 21 stasiun" -> "21 METAR stations". Pola tunggal dengan jaring
    pengaman, bukan penerjemah serba bisa. */
 function akrSumber(t) {
-  var m = /^METAR\s+(\d+)\s+stasiun$/i.exec(String(t).trim());
-  return m ? m[1] + " METAR stations" : t;
+  var s = String(t).trim();
+  var m = /^METAR\s+(\d+)\s+stasiun$/i.exec(s);
+  if (m) return m[1] + " METAR stations";
+  m = /^Radiosonde\s+(\d+)\s+stasiun$/i.exec(s);
+  return m ? m[1] + " radiosonde stations" : s;
+}
+/* "7 hari terakhir" -> "last 7 days". Periode METAR berupa rentang tanggal
+   dan diurus akrBulan, periode sonde berupa jendela bergulir. */
+function akrPeriode(t) {
+  var s = String(t).trim();
+  var m = /^(\d+)\s+hari terakhir$/i.exec(s);
+  if (m) return "last " + m[1] + " days";
+  m = /^(\d+)\s+jam terakhir$/i.exec(s);
+  return m ? "last " + m[1] + " hours" : akrBulan(s);
 }
 /* Jangkauan prakiraannya cuma ada di dalam kalimat catatan, tidak ada
    medannya sendiri. Jadi angkanya DICOMOT, bukan kalimatnya diterjemahkan. */
 function akrJangkau(cat) {
-  var m = /(\d+)\s*sampai\s*(\d+)\s*jam/i.exec(String(cat || ""));
-  return m ? m[1] + " to " + m[2] + " h lead time" : null;
+  var c = String(cat || "");
+  var m = /(\d+)\s*sampai\s*(\d+)\s*jam/i.exec(c);
+  if (m) return m[1] + " to " + m[2] + " h lead time";
+  m = /sekitar\s*(\d+)\s*jam/i.exec(c);
+  return m ? "~" + m[1] + " h lead time" : null;
 }
 
-function isiKartuAkurasi() {
+/* Kunci katalog mana yang sedang dibuka, "akurasi" atau "akurasi_sonde".
+   Disimpan supaya tombol tutup dan Escape tidak perlu tahu apa apa. */
+let akrKunci = "akurasi";
+function isiKartuAkurasi(kunci) {
+  akrKunci = kunci || akrKunci;
   var kartu = $("akr-card");
   var isi = kartu && kartu.querySelector(".akr-isi");
   if (!isi) return;
-  var a = catalog && catalog.akurasi;
+  var a = catalog && catalog[akrKunci];
+  var sonde = akrKunci === "akurasi_sonde";
   kartu.classList.remove("jalan");
 
   if (!a || a.status === "soon" || a.nilai == null) {
@@ -4424,14 +4479,17 @@ function isiKartuAkurasi() {
       '<div class="akr-kiri akr-sendiri">' +
       '<span class="akr-tag">Verification</span>' +
       '<p class="akr-kosong" style="margin:14px 0 0">No verification figure yet for this model. ' +
-      'Accuracy is scored automatically against METAR observations, and the number appears here ' +
-      'once a full daily run has been checked.</p></div>';
+      (sonde
+        ? 'Forecasts are scored against weather-balloon soundings at a lead of about 24 hours, so the ' +
+          'first figure only appears once a run has had a full day to be checked.'
+        : 'Accuracy is scored automatically against METAR observations, and the number appears here ' +
+          'once a full daily run has been checked.') + '</p></div>';
     return;
   }
 
   var asal = [];
   if (a.sumber) asal.push(akrSumber(a.sumber));
-  if (a.periode) asal.push(akrBulan(a.periode));
+  if (a.periode) asal.push(akrPeriode(a.periode));
   if (a.pasangan) asal.push(ribuan(a.pasangan) + " observation pairs");
   var jangkau = akrJangkau(a.catatan);
   if (jangkau) asal.push(jangkau);
@@ -4451,6 +4509,26 @@ function isiKartuAkurasi() {
       '</div>';
   }).join("");
 
+  /* TABEL PER LEVEL, cuma ada di kartu radiosonde. Inilah satu satunya hal
+     yang METAR tidak bisa berikan: di lapisan mana modelnya kuat dan di mana
+     lemah. Urut dari bawah ke atas supaya terbaca seperti potongan atmosfer
+     berdiri, 850 di bawah dan 200 di atas. */
+  var lvBaris = "";
+  if (sonde && a.level) {
+    var urut = Object.keys(a.level).sort(function (x, y) { return +y - +x; });
+    lvBaris = urut.map(function (lv) {
+      var L = a.level[lv];
+      return '<div class="akr-lv">' +
+        '<span class="akr-lv-p">' + escHtml(lv) + ' hPa</span>' +
+        '<div class="akr-bar akr-bar--lv"><i style="--isi:' + L.nilai + '%"></i></div>' +
+        '<span class="akr-lv-n"><b data-akr="' + L.nilai + '">0.0</b>%</span></div>';
+    }).join("");
+    if (lvBaris) {
+      lvBaris = '<div class="akr-lv-blok"><span class="akr-lv-judul">By pressure level</span>' +
+                lvBaris + '</div>';
+    }
+  }
+
   /* DUA KOLOM, 4 Oktober 2026. Angka pokok dan asal datanya di kiri, rincian
      per parameter di kanan. Dulu satu kolom dan kartunya menjulang tinggi
      kurus, user minta dibuat melebar. Catatan kakinya merentang dua kolom. */
@@ -4458,19 +4536,25 @@ function isiKartuAkurasi() {
     '<div class="akr-kiri">' +
       '<span class="akr-tag">Verification</span>' +
       '<div class="akr-besar" id="akr-judul"><b data-akr="' + a.nilai + '">0.0</b><span>%</span></div>' +
-      '<div class="akr-sub">Average across ' + nama.length + ' surface parameters, scored against airport observations.</div>' +
+      '<div class="akr-sub">' + (sonde
+        ? 'Average across ' + nama.length + ' parameters at ' +
+          Object.keys(a.level || {}).length + ' pressure levels, scored against weather-balloon soundings.'
+        : 'Average across ' + nama.length + ' surface parameters, scored against airport observations.') + '</div>' +
       (asal.length ? '<div class="akr-garis"></div><div class="akr-asal"><span>' +
         asal.map(escHtml).join("</span><span>") + '</span></div>' : '') +
     '</div>' +
-    '<div class="akr-kanan">' + (baris ? '<div class="akr-daftar">' + baris + '</div>' : '') + '</div>' +
+    '<div class="akr-kanan">' + (baris ? '<div class="akr-daftar">' + baris + '</div>' : '') +
+      lvBaris + '</div>' +
     '<div class="akr-catatan">Each figure is the share of forecasts that landed inside the tolerance shown. ' +
-    'Mean error is the average miss, sign ignored.</div>';
+    'Mean error is the average miss, sign ignored.' +
+    (sonde ? ' Model values are read at the balloon site itself, interpolated from the four ' +
+             'surrounding grid cells, not averaged over an area.' : '') + '</div>';
 }
 
-function bukaAkurasi() {
+function bukaAkurasi(kunci) {
   var ov = $("akr-overlay"), kartu = $("akr-card");
   if (!ov) return;
-  isiKartuAkurasi();
+  isiKartuAkurasi(kunci);
   ov.classList.add("show");
 
   var sudah = false;
@@ -4509,10 +4593,17 @@ function bukaAkurasi() {
 function tutupAkurasi() { $("akr-overlay")?.classList.remove("show"); }
 
 function updateAkurasi() {
-  var box = $("acc-badge"), el = $("acc-text");
+  /* DUA LENCANA sejak 27 Oktober 2026, diminta pemilik. METAR mengukur
+     PERMUKAAN tiap jam, radiosonde mengukur SELURUH KOLOM dua kali sehari,
+     jadi dua duanya benar dan tidak saling menggantikan. Dua duanya SELALU
+     TAMPIL, diminta pemilik 27 Oktober 2026. Selama katalog belum membawa
+     angkanya, lencana berbunyi "segera" dan kartunya menerangkan kenapa. */
+  lencanaAkurasi("acc-badge", "acc-text", catalog?.akurasi, "METAR");
+  lencanaAkurasi("acc-badge-sonde", "acc-text-sonde", catalog?.akurasi_sonde, "Sonde");
+}
+function lencanaAkurasi(idKotak, idTeks, a, judul) {
+  var box = $(idKotak), el = $(idTeks);
   if (!box || !el) return;
-  var a = catalog?.akurasi;
-  if (!a) { box.hidden = true; return; }
   box.hidden = false;
   /* ATRIBUT title DIBUANG 4 Oktober 2026, diminta user. Rinciannya sekarang
      ada di kartu yang dibuka dengan mengklik badge ini, dan tooltip yang
@@ -4520,8 +4611,8 @@ function updateAkurasi() {
      bawaan itu juga tidak pernah muncul di HP, tidak bisa disalin, dan
      tidak bisa diberi gaya. Kode penyusun teksnya ikut dibuang, bukan
      disisakan menganggur. */
-  if (a.status === "soon" || a.nilai == null) {
-    el.textContent = "Akurasi : segera";
+  if (!a || a.status === "soon" || a.nilai == null) {
+    el.textContent = judul + " : segera";
     box.classList.add("acc-soon");
     return;
   }
@@ -4529,7 +4620,7 @@ function updateAkurasi() {
   // Koma sebagai pemisah desimal, ikut kebiasaan Indonesia. Kartunya sendiri
   // berbahasa Inggris dan memakai titik, dan itu memang disengaja.
   var nil = a.nilai.toFixed(1).replace(".", ",");
-  el.textContent = `Akurasi : ${nil}% ${a.label || ""}`.trim();
+  el.textContent = `${judul} : ${nil}% ${a.label || ""}`.trim();
 }
 
 let toastTimer = null;
@@ -4565,6 +4656,7 @@ function updateHash() {
   }
   if (cyclonesOn) p.set("c", "1");
   if (itczOn) p.set("z", "1");
+  if (sondeOn) p.set("s", "1");
   if (mjoOn) p.set("j", "1");
   if (ausmiOn) p.set("a", "1");
   if (monsoonOn) p.set("m", "1");
@@ -4597,6 +4689,7 @@ function restoreFromHash() {
   }
   if (p.get("c") === "1" && !cyclonesOn) toggleCyclones();
   if (p.get("z") === "1" && !itczOn) toggleItcz();
+  if (p.get("s") === "1" && !sondeOn) toggleSonde();
   if (p.get("j") === "1" && !mjoOn) toggleMjo();
   if (p.get("a") === "1" && !ausmiOn) toggleAusmi();
   if (p.get("m") === "1" && !monsoonOn) toggleMonsoon();
@@ -5282,6 +5375,60 @@ function toggleItcz() {
   } else {
     if (itczGroup) { itczGroup.clearLayers(); map.removeLayer(itczGroup); }
     if (note) note.classList.remove("show", "open");
+  }
+  updateHash();
+}
+
+/* ================= STASIUN RADIOSONDE, PENANDA PETA =================
+   Pola tombolnya sama persis dengan ITCZ dan Siklon, lihat toggleItcz().
+   Bedanya datanya DIPATOK, tidak ada berkas yang diambil, jadi tidak perlu
+   masuk FITUR_BERKAS dan tombolnya tidak pernah redup.
+
+   Ikonnya digambar SVG di sini, bukan ligature Material, sebab bentuk balon
+   di dalam bola bergaris bujur lintang itu tidak ada di set manapun. */
+let sondeOn = false, sondeGroup = null;
+const IKON_SONDE = `<svg viewBox="0 0 28 28" width="32" height="32" aria-hidden="true">
+  <circle cx="14" cy="14" r="12.4" fill="#1679AB" stroke="#ffffff" stroke-width="1.7"/>
+  <g stroke="#ffffff" stroke-opacity=".55" stroke-width=".9" fill="none">
+    <path d="M1.9 14h24.2"/><ellipse cx="14" cy="14" rx="5.6" ry="12.4"/>
+  </g>
+  <path d="M14 5.6c2.3 0 4.1 1.8 4.1 4.1 0 2.1-1.6 3.7-2.7 4.5h-2.8C11.5 13.4 9.9 11.8 9.9 9.7 9.9 7.4 11.7 5.6 14 5.6z"
+        fill="#F2F7FB" stroke="#074173" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M13.3 14.4 14 17.2M14.7 14.4 14 17.2" stroke="#074173" stroke-width=".9"/>
+  <circle cx="14" cy="18.3" r="1.7" fill="#C5FF95" stroke="#074173" stroke-width=".9"/>
+</svg>`;
+function toggleSonde() {
+  sondeOn = !sondeOn;
+  $("sonde-toggle") && $("sonde-toggle").classList.toggle("active", sondeOn);
+  if (sondeOn) {
+    if (!sondeGroup) {
+      sondeGroup = L.layerGroup([], { pane: "sonde" });
+      for (const st of STASIUN_SONDE) {
+        L.marker([st.lat, st.lon], {
+          pane: "sonde", title: st.nama,
+          icon: L.divIcon({ className: "sonde-mark", html: IKON_SONDE,
+                            iconSize: [32, 32], iconAnchor: [16, 16] }),
+        }).bindPopup(
+          /* Keterangan caranya ikut di sini, diminta pemilik, sebab inilah
+             satu satunya tempat orang bertanya "titik ini buat apa".
+             Bunyinya APA ADANYA: pengambilannya bilinear dari empat sel
+             tetangga, bukan satu sel dan bukan rata rata wilayah. Lihat
+             _sampler() di backend/pipeline/metar_verify.py. */
+          `<div class="sonde-pop">
+             <span class="sonde-pop-tag">STASIUN RADIOSONDE</span>
+             <b class="sonde-pop-nama">${st.nama}</b>
+             <span class="sonde-pop-kode">WMO ${st.kode}</span>
+             <p class="sonde-pop-ket">Balon naik 07:00 dan 19:00 WIB. Untuk kartu
+               akurasi, angka model dibaca tepat di titik ini, dihitung dari empat
+               sel terdekat di sekelilingnya, bukan dirata-ratakan sewilayah.</p>
+           </div>`, { className: "sonde-pop-wrap", closeButton: false,
+                      offset: [0, -10], maxWidth: 260 }
+        ).addTo(sondeGroup);
+      }
+    }
+    sondeGroup.addTo(map);
+  } else if (sondeGroup) {
+    map.removeLayer(sondeGroup);
   }
   updateHash();
 }
@@ -6903,6 +7050,7 @@ async function init() {
     $("city-toggle")?.addEventListener("click", toggleCityIcons);
     $("cyclone-toggle")?.addEventListener("click", toggleCyclones);
     $("itcz-toggle")?.addEventListener("click", toggleItcz);
+    $("sonde-toggle")?.addEventListener("click", toggleSonde);
     $("mjo-toggle")?.addEventListener("click", toggleMjo);
     $("alarm-toggle")?.addEventListener("click", () => {
       alarmOn = !alarmOn;
@@ -7030,7 +7178,8 @@ async function init() {
     /* Kartu akurasi. Badge-nya sekarang DIKLIK, bukan cuma disorot. Rincian
        di atribut title tidak pernah terbaca di HP, dan di desktop pun cuma
        terbaca orang yang kebetulan mendiamkan kursornya di situ. */
-    $("acc-badge")?.addEventListener("click", bukaAkurasi);
+    $("acc-badge")?.addEventListener("click", function () { bukaAkurasi("akurasi"); });
+    $("acc-badge-sonde")?.addEventListener("click", function () { bukaAkurasi("akurasi_sonde"); });
     $("akr-close")?.addEventListener("click", tutupAkurasi);
     $("akr-overlay")?.addEventListener("click", (e) => { if (e.target === e.currentTarget) tutupAkurasi(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") tutupAkurasi(); });
@@ -7121,7 +7270,7 @@ const LB_SEKSI = [
   // Nama seksi ini dipilih sendiri: isinya penanda yang digambar DI ATAS peta
   // (ikon kondisi kota, ikon siklon, garis ITCZ), bukan parameter dan bukan
   // fenomena. "Penanda" paling pas dan tetap awam.
-  { judul: "Penanda", sel: "#city-toggle, #cyclone-toggle, #itcz-toggle, #mjo-toggle" },
+  { judul: "Penanda", sel: "#city-toggle, #cyclone-toggle, #itcz-toggle, #mjo-toggle, #sonde-toggle" },
   { judul: "Fenomena", jenis: "fenomena" },
 ];
 

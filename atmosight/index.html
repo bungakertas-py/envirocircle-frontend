@@ -303,12 +303,27 @@
                  lebarnya, sebab isinya teks bukan ikon.
 
                  Id-nya TETAP acc-badge, sebab updateAkurasi memakai id itu
-                 untuk menyembunyikannya waktu katalog belum punya angka
-                 akurasi, dan pendengar kliknya juga menempel di situ. -->
+                 untuk mengisi teksnya, dan pendengar kliknya juga menempel
+                 di situ. Atribut hidden di bawah cuma menahan kedipan
+                 sebelum updateAkurasi jalan, sesudah itu selalu dibuka. -->
             <div class="zoom zoom--akr" id="acc-badge" hidden>
-              <button type="button" aria-label="Akurasi model" title="Akurasi model">
+              <button type="button" aria-label="Akurasi lawan pengamatan permukaan METAR" title="Akurasi lawan pengamatan permukaan METAR">
                 <span class="material-symbols-outlined">target</span>
                 <span class="mono" id="acc-text"></span>
+              </button>
+            </div>
+            <!-- Lencana akurasi KEDUA, lawan radiosonde. Pasangan dari yang
+                 di atas, dan sengaja berdiri sendiri bukan bergantian, supaya
+                 dua duanya terbaca sekaligus. Bedanya pokok: yang atas
+                 PERMUKAAN dari METAR tiap jam, yang ini SELURUH KOLOM dari
+                 balon dua kali sehari. SELALU TAMPIL, diminta pemilik 27
+                 Oktober 2026. Model yang katalognya belum membawa
+                 akurasi_sonde berbunyi "Sonde : segera". -->
+            <div class="zoom zoom--akr" id="acc-badge-sonde" hidden>
+              <button type="button" aria-label="Akurasi lawan balon radiosonde"
+                      title="Akurasi lawan balon radiosonde">
+                <span class="material-symbols-outlined">altitude</span>
+                <span class="mono" id="acc-text-sonde"></span>
               </button>
             </div>
             <div class="zoom zoom--fs">
@@ -362,6 +377,11 @@
             </button>
             </div>
           </div>
+          <!-- Stasiun radiosonde. Delapan titik tempat BMKG melepas balon
+               cuaca dua kali sehari, dan satu satunya pengamatan nyata yang
+               kita punya di atas permukaan. Daftar dan koordinatnya dipatok
+               di app.js, lihat STASIUN_SONDE, sebab stasiunnya tidak pindah. -->
+          <button id="sonde-toggle" class="icon-btn" aria-label="Stasiun radiosonde BMKG" data-tip="Radiosonde"><span class="material-symbols-outlined">altitude</span></button>
           <div class="fit-wrap">
             <button id="itcz-toggle" class="icon-btn" aria-label="Zona pertemuan angin (ITCZ)" data-tip="ITCZ"><span class="material-symbols-outlined">looks</span></button>
             <div id="itcz-note" class="cyc-note itcz-note">
