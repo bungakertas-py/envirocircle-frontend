@@ -45,14 +45,27 @@ const SPEED_CELLS = [["0", "#008000", 1], ["0.25", "#005020", 1], ["0.5", "#0020
 // Salinitas: palet HALINE (cocok render_salinity_png backend), 30..38 PSU
 const SAL_CELLS = [["30", "#111854", 1], ["31", "#1b397d", 1], ["32", "#1d5c91", 1], ["33", "#197f94", 1],
   ["34", "#1e9c8a", 1], ["35", "#53b670", 0], ["36", "#95cc5b", 0], ["37", "#d4e06f", 0], ["38", "#f5f2aa", 0]];
+/* Klorofil-a 0..1,5 mg/m3. Hex-nya HARUS sama persis dengan CHL_RGB di
+   backend/pipeline/process.py, kalau tidak legendanya berbohong soal peta. */
+const CHL_CELLS = [["0", "#0b183a", 1], ["0.15", "#0e2c52", 1], ["0.3", "#104563", 1], ["0.45", "#115f66", 1],
+  ["0.6", "#17775f", 1], ["0.9", "#4ea043", 1], ["1.2", "#aac036", 0], ["1.5", "#f0dd78", 0]];
+/* Zona potensi ikan: TIGA kelas, bukan gradasi. Rendah digambar gelap di legenda
+   tapi di peta dia tembus pandang penuh, sebab yang perlu menonjol cuma dua teratas. */
+const ZONA_CELLS = [["Rendah", "#1a2330", 1], ["Sedang", "#e8b23c", 0], ["Tinggi", "#e0531f", 0]];
 const LAYER_LEGEND = {
   sst: { head: "°C", cells: SST_CELLS }, anom: { head: "°C", cells: ANOM_CELLS },
   clim: { head: "°C", cells: SST_CELLS }, index: { head: "°C", cells: ANOM_CELLS },
   current: { head: "m/s", cells: SPEED_CELLS }, sal: { head: "PSU", cells: SAL_CELLS },
   subt: { head: "°C", cells: SST_CELLS },
+  chl: { head: "mg/m³", cells: CHL_CELLS },
 };
 /* Layer -> frame-source di state.layers (current diambil dari state.currents.frames) */
-const FRAME_SRC = { sst: "sst", anom: "anom", clim: "clim", index: "anom", sal: "sal" };
+const FRAME_SRC = { sst: "sst", anom: "anom", clim: "clim", index: "anom", sal: "sal", chl: "chl" };
+/* Alamat dasar KHUSUS per lapisan. Biasanya kosong dan semua ikut DATA_BASE. Diisi cuma
+   kalau satu lapisan diambil dari cadangan sedangkan manifes utamanya dari cirrus, lihat
+   lengkapiZonaIkan(). Tanpa ini gambarnya dicari di cirrus yang memang belum punya. */
+const BASIS_LAPIS = {};
+function basisUntuk(key) { return BASIS_LAPIS[key] || DATA_BASE; }
 
 let state = null;
 /* ANOMALI SST yang dibuka duluan, diputuskan pemilik 22 Oktober 2026,
@@ -89,6 +102,10 @@ map.createPane("sst"); map.getPane("sst").style.zIndex = 390;   // DI BAWAH over
    Urutan yang sama dengan Atmosight. */
 map.createPane("admin"); map.getPane("admin").style.zIndex = 450; map.getPane("admin").style.pointerEvents = "none";
 map.createPane("boxes"); map.getPane("boxes").style.zIndex = 460; map.getPane("boxes").style.pointerEvents = "none";
+/* Overlay zona ikan: DI ATAS data (390) dan di atas partikel arus (overlayPane 400),
+   tapi DI BAWAH batas administrasi (450). Dia memang dimaksudkan menutupi parameter yang
+   sedang tampil, itu gunanya overlay, tapi garis pantai harus tetap terbaca di atasnya. */
+map.createPane("zonaikan"); map.getPane("zonaikan").style.zIndex = 410; map.getPane("zonaikan").style.pointerEvents = "none";
 map.createPane("zones"); map.getPane("zones").style.zIndex = 462;   // zona indeks yang bisa diklik (pointerEvents default: auto)
 
 // Basemap cuma kelihatan di DARAT (laut ketutup data yang transparan tepat di pantai).
@@ -269,6 +286,82 @@ function renderLegend(layer) {
     `<div class="legend-cell${dark ? " dark" : ""}" style="background:${bg}">${label}</div>`).join("");
 }
 
+/* ===================================================================
+   OVERLAY ZONA POTENSI IKAN
+
+   Bukan parameter, OVERLAY. Dia menumpang di atas parameter apa pun yang sedang
+   tampil, jadi orang bisa melihat zonanya berbarengan dengan suhu, klorofil, atau
+   anomali, bukan harus memilih salah satu. Itu sebabnya dia tidak ada di panel
+   Parameter dan tidak ikut activeLayer sama sekali.
+
+   Bingkai zonanya HARIAN sedangkan parameter bisa per jam. Jadi tanggal frame yang
+   sedang tampil dibaca, lalu dicari frame zona di tanggal itu. Kalau tidak ada yang
+   sama persis, diambil yang terdekat, BUKAN dibiarkan kosong, sebab horizon zona
+   dan horizon SST tidak selalu sama panjang.
+   =================================================================== */
+let zonaOn = false, zonaSpesies = null, zonaOverlay = null;
+
+function zonaInfo() { return state && state.layers && state.layers.zona; }
+function isiSpesies() {
+  const daftar = spesiesList(), sel = $("spesies-select");
+  if (!sel) return;
+  if (!daftar.length) { sel.innerHTML = ""; return; }
+  if (!daftar.some((sp) => sp.id === zonaSpesies)) zonaSpesies = daftar[0].id;
+  sel.innerHTML = daftar.map((sp) =>
+    `<option value="${sp.id}"${sp.id === zonaSpesies ? " selected" : ""}>${sp.nama}</option>`).join("");
+}
+function tglFrame(f) {
+  if (!f) return null;
+  if (f.date) return f.date;
+  if (f.valid_time) return f.valid_time.slice(0, 10).replace(/-/g, "");
+  return null;
+}
+function frameZona() {
+  const z = zonaInfo();
+  if (!z || !zonaSpesies) return null;
+  const daftar = z.frames[zonaSpesies] || [];
+  if (!daftar.length) return null;
+  const t = tglFrame(frames[frameIdx]);
+  if (!t) return daftar[0];
+  const pas = daftar.find((fr) => fr.date === t);
+  if (pas) return pas;
+  let best = daftar[0], bd = Infinity;
+  for (const fr of daftar) {
+    const d = Math.abs(+fr.date - +t);
+    if (d < bd) { bd = d; best = fr; }
+  }
+  return best;
+}
+function gambarZona() {
+  const z = zonaInfo(), fr = zonaOn ? frameZona() : null;
+  if (!fr || !z || !z.bounds) {
+    if (zonaOverlay) { map.removeLayer(zonaOverlay); zonaOverlay = null; }
+    return;
+  }
+  const b = z.bounds, bounds = [[b.latS, b.lonW], [b.latN, b.lonE]];
+  const url = basisUntuk("zona") + fr.png;
+  if (zonaOverlay) { zonaOverlay.setUrl(url); zonaOverlay.setBounds(bounds); }
+  else zonaOverlay = L.imageOverlay(url, bounds, { opacity: 0.88, interactive: false, pane: "zonaikan" }).addTo(map);
+}
+function renderZonaLegend() {
+  $("zona-legend-cells").innerHTML = ZONA_CELLS.map(([label, bg, dark]) =>
+    `<div class="legend-cell${dark ? " dark" : ""}" style="background:${bg}">${label}</div>`).join("");
+}
+function setZonaIkan(on) {
+  if (on && !spesiesList().length) { toast("Zona potensi ikan belum tersedia"); return; }
+  zonaOn = on;
+  if (on && BASIS_LAPIS.zona && !zonaDariCadanganDiberitahu) {
+    zonaDariCadanganDiberitahu = true;
+    toast("Zona ikan sementara dari cadangan GitAction");
+  }
+  isiSpesies();
+  $("fishzone-btn").classList.toggle("active", on);
+  $("zona-spesies").hidden = !on;
+  $("zona-legend").hidden = !on;
+  if (on) renderZonaLegend();
+  gambarZona();
+}
+
 /* ---- Kotak zona (hanya yang dipilih, mode Indeks) ---- */
 function boxRect(b, opts) { return L.rectangle([[b[0], b[2]], [b[1], b[3]]], opts); }
 function lblMarker(txt, la, lo, c) {
@@ -424,7 +517,7 @@ function frameTimeLabel(f) {
    besar ini terasa "beku". Jadi kita tutup dgn skeleton (ganti layer) / bar (scrub frame)
    sampai <img> raster benar-benar ter-load. */
 let rasterSeq = 0, rasterBarTimer = null;
-const LAYER_NAME = { sst: "Suhu Laut", anom: "Anomali SST", clim: "Klimatologi", current: "Arus Laut", index: "Indeks Iklim", sal: "Salinitas", subt: "Suhu Bawah Permukaan" };
+const LAYER_NAME = { sst: "Suhu Laut", anom: "Anomali SST", clim: "Klimatologi", current: "Arus Laut", index: "Indeks Iklim", sal: "Salinitas", subt: "Suhu Bawah Permukaan", chl: "Klorofil-a" };
 function hideSkeleton() {
   const s = $("skeleton");
   if (!s || s.classList.contains("hide")) return;
@@ -458,14 +551,18 @@ function showFrame(i, opts) {
   const f = frames[frameIdx];
   const d = state.domain;
   let bounds = [[d.latS, d.lonW], [d.latN, d.lonE]];
+  /* Tiap lapisan Copernicus punya grid sendiri dan membawa bounds sendiri di manifes.
+     Dulu ini tiga cabang if yang menyebut sal dan subt satu satu, dan tiap lapisan baru
+     wajib menambah satu cabang lagi. Yang lupa menambahkannya tidak akan kena galat,
+     petanya cuma akan digambar di bounds domain SST dan melar diam diam. Sekarang satu
+     aturan, siapa pun yang punya bounds dipakai bounds-nya. */
   if (activeLayer === "current" && state.currents && state.currents.bounds) {
     const cb = state.currents.bounds; bounds = [[cb.latS, cb.lonW], [cb.latN, cb.lonE]];   // grid arus sendiri
-  } else if (activeLayer === "sal" && state.layers.sal && state.layers.sal.bounds) {
-    const sb = state.layers.sal.bounds; bounds = [[sb.latS, sb.lonW], [sb.latN, sb.lonE]];  // grid salinitas Copernicus
-  } else if (activeLayer === "subt" && state.layers.subt && state.layers.subt.bounds) {
-    const sb = state.layers.subt.bounds; bounds = [[sb.latS, sb.lonW], [sb.latN, sb.lonE]];  // grid suhu-kedalaman Copernicus
+  } else {
+    const L = state.layers[activeLayer];
+    if (L && L.bounds) bounds = [[L.bounds.latS, L.bounds.lonW], [L.bounds.latN, L.bounds.lonE]];
   }
-  const url = DATA_BASE + (f.png || f.spd);   // arus: kontur kecepatan (spd)
+  const url = basisUntuk(activeLayer) + (f.png || f.spd);   // arus: kontur kecepatan (spd)
   if (overlay) { overlay.setUrl(url); overlay.setBounds(bounds); }
   else overlay = L.imageOverlay(url, bounds, { opacity: 0.9, interactive: false, pane: "sst", className: "sst-overlay" }).addTo(map);
   trackRaster(opts && opts.layerSwitch);           // ganti layer -> skeleton; scrub/putar -> bar tipis
@@ -473,6 +570,7 @@ function showFrame(i, opts) {
   $("time-slider").value = frameIdx;
   updateRangeFill();
   updateCurrents();
+  gambarZona();   // overlay zona ikut geser waktu, frame hariannya dicari dari tanggal frame ini
   if (pointActive && activeLayer !== "index") updatePointPopup();
   if ((activeLayer === "anom" || activeLayer === "index") && f.nino34 != null) liveIndex = f;
   if (activeLayer === "index") renderIndexDetail();
@@ -500,12 +598,14 @@ function depthLabels() {
   if (activeLayer === "sst") return [SURFACE_LABEL, ...((state.layers.subt && state.layers.subt.depth_labels) || [])];
   return [];
 }
+function spesiesList() { const z = state.layers && state.layers.zona; return (z && z.spesies) || []; }
 function hasDepth() { return activeLayer === "sst" || activeLayer === "current"; }
 
 /* ---- Ganti layer (Suhu Laut / Arus / Anomali / ...) ---- */
 function setLayer(key) {
   if (key === "current" && (!state.currents || !state.currents.frames || !state.currents.frames.length)) { toast("Data arus belum tersedia"); return; }
   if (key === "sal" && !(state.layers.sal && state.layers.sal.frames && state.layers.sal.frames.length)) { toast("Data salinitas belum tersedia"); return; }
+  if (key === "chl" && !(state.layers.chl && state.layers.chl.frames && state.layers.chl.frames.length)) { toast("Data klorofil belum tersedia"); return; }
   activeLayer = key;
   applyBasemap();   // gelap khusus anom, terang selainnya
   if (hasDepth() && selectedDepth >= depthLabels().length) selectedDepth = 0;   // clamp antar-layer
@@ -1064,6 +1164,8 @@ $("fs-btn").addEventListener("click", () => {
   setTimeout(() => map.invalidateSize(), 60);
 });
 $("zones-btn").addEventListener("click", () => setZones(!zonesOn));
+$("fishzone-btn").addEventListener("click", () => setZonaIkan(!zonaOn));
+$("spesies-select").addEventListener("change", (e) => { zonaSpesies = e.target.value; gambarZona(); });
 $("share-btn").addEventListener("click", async () => {
   try { if (navigator.share) await navigator.share({ title: "Kertas Fenomena", url: location.href }); else { await navigator.clipboard.writeText(location.href); toast("Link disalin"); } } catch (_) {}
 });
@@ -1304,13 +1406,38 @@ async function ambilManifes() {
   return null;
 }
 
+let zonaDariCadanganDiberitahu = false;
+/* Klorofil dan zona ikan lahir di pipeline GitHub Actions lebih dulu. Selama cirrus masih
+   mengirim climate.json versi lama, dua kunci itu tidak ada di sana, dan karena pemilihan
+   sumber terjadi SEKALI untuk seluruh folder berdasarkan umur climate.json, cadangan yang
+   sudah memuatnya tidak akan pernah dilirik. Fiturnya gelap tanpa sebab yang kelihatan.
+   Persis yang pernah terjadi pada AUSMI di Atmosight.
+
+   Jadi khusus dua lapisan ini, kalau yang dekat TIDAK PUNYA kuncinya, cadangan ditanya.
+   TIDAK berlaku sebaliknya. Begitu cirrus mengirim climate.json yang sudah lengkap, fungsi
+   ini langsung berhenti bekerja dengan sendirinya dan semua kembali satu sumber. */
+async function lengkapiZonaIkan() {
+  if (!state || !state.layers) return;
+  if (state.layers.zona && state.layers.chl) return;
+  if (DATA_BASE === DATA_CADANGAN) return;          // sudah di cadangan, tak ada tempat lain
+  try {
+    const r = await fetch(DATA_CADANGAN + "fishzone.json", { cache: "no-store" });
+    if (!r.ok) return;
+    const fz = await r.json();
+    ["chl", "zona"].forEach((k) => {
+      if (!state.layers[k] && fz[k]) { state.layers[k] = fz[k]; BASIS_LAPIS[k] = DATA_CADANGAN; }
+    });
+  } catch (e) { /* cadangan tidak ada juga, lapisannya diam saja */ }
+}
+
 renderLegend("sst");
 ambilManifes().then((res) => {
   if (!res) throw new Error("manifes tidak ditemukan di sumber mana pun");
   if (!res.ok) throw new Error("climate.json HTTP " + res.status);
   return res.json();
-}).then((doc) => {
+}).then(async (doc) => {
   state = doc;
+  await lengkapiZonaIkan();   // chl + zona dari cadangan kalau cirrus belum mengirimnya
   const d = state.domain;
   dataBounds = L.latLngBounds([d.latS, d.lonW], [d.latN, d.lonE]);
   // Darat = basemap OSM (dipasang di atas, lapisan "basemap"); data laut transparan tepat di pantai.
@@ -1327,6 +1454,9 @@ ambilManifes().then((res) => {
      lagi mengikuti manifes dan tidak akan memberi tahu kalau mulai bohong. */
   document.querySelector('.layer-btn[data-layer="current"]').classList.toggle("disabled", !(state.currents && state.currents.frames && state.currents.frames.length));
   document.querySelector('.layer-btn[data-layer="sal"]').classList.toggle("disabled", !(state.layers.sal && state.layers.sal.frames && state.layers.sal.frames.length));
+  document.querySelector('.layer-btn[data-layer="chl"]').classList.toggle("disabled", !(state.layers.chl && state.layers.chl.frames && state.layers.chl.frames.length));
+  $("fishzone-btn").disabled = !spesiesList().length;
+  isiSpesies();
   setLayer("anom");  // mulai di Anomali SST; panel indeks dibangun saat pilih dari dropdown
   renderBrief();     // ringkasan awam kondisi iklim kini
   frameRegion();
@@ -1342,7 +1472,7 @@ const LB_SEKSI = [
   // Enam indeks iklim. Memilih salah satu masuk mode Indeks dan membuka
   // sidebar, jadi bilahnya langsung ditutup supaya panelnya kelihatan.
   { judul: "Indeks Iklim", sel: ".index-opt[data-ix]", tutup: true },
-  { judul: "Penanda", sel: "#zones-btn" },
+  { judul: "Penanda", sel: "#zones-btn, #fishzone-btn" },
 ];
 /* Kotak keterangan mengambang yang dikumpulkan ke tumpukan kiri bawah waktu
    layarnya sempit. SENGAJA TETAP KOSONG.

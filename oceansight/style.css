@@ -247,6 +247,19 @@ html, body {
 /* Legenda berlabel KATA (mis. Potensi Badai): sel melebar ikut isi, tak terpotong.
    Lebih spesifik dari override lebar-tetap di media query, jadi berlaku juga di HP. */
 .legend-words .legend-cell { width: auto; min-width: 44px; padding: 0 11px; white-space: nowrap; }
+/* Dipasang bareng .legend-words: selnya memanjang mengisi lebar panel supaya tidak ada
+   sisa kosong di kanan waktu selnya cuma tiga. Lihat keterangan di renderLegend. */
+.legend-isi { flex: 1; }
+.legend-isi .legend-cell { flex: 1; width: auto; }
+
+/* Pemilih spesies di panel Fitur, tepat di bawah tombol Zona Ikan. Lebarnya ikut panel,
+   bukan 300 px bawaan .field di tempat lain. */
+.zona-field { width: 100%; margin: -2px 0 2px; }
+.zona-field[hidden] { display: none; }
+.zona-field .label-caps { margin-bottom: 4px; }
+/* Legenda zona duduk DI ATAS legenda parameter, keduanya tampil berbarengan. */
+.legend-zona { margin-bottom: 6px; }
+.legend-zona[hidden] { display: none; }
 
 /* Loading */
 #loading {
@@ -1018,7 +1031,22 @@ html, body {
 .sisi-body .layer-btn .material-symbols-outlined { font-size: 19px; }
 .sisi-body .layer-btn:hover { color: var(--ink); }
 .sisi-body .layer-btn.active { background: transparent; color: var(--ink); font-weight: 300; border-bottom-color: var(--ink); }
-.sisi-body .selects { display: flex; flex-direction: column; gap: 14px; }
+/* PEMILIH MODEL DI DALAM PANEL FITUR.
+   Aturan `.model-wrap .selects` menaruh kotak pilihannya position:absolute di
+   SEBELAH KIRI tombol, peninggalan waktu tombol Model masih ikon mengambang di tepi
+   peta. Begitu tombolnya pindah ke dalam sidebar, sebelah kirinya itu badan spine,
+   jadi ketiga kotaknya terdorong keluar panel lalu tergencet jadi sisa beberapa
+   piksel yang mengintip di tepi. Aturan lama di baris ini cuma menimpa `display`,
+   sedangkan `position` dan `right`-nya tidak pernah dibatalkan, jadi dia tetap
+   melayang. Sekalian dibuat muncul HANYA waktu tombolnya dibuka, dulu dia selalu
+   tampil sebab display:flex di sini menang lawan display:none di aturan popover. */
+.sisi-body .model-wrap { width: 100%; }
+.sisi-body .model-wrap .selects {
+  display: none; position: static; top: auto; right: auto;
+  width: 100%; padding: 10px 0 2px;
+  background: none; border: 0; box-shadow: none;
+}
+.sisi-body .model-wrap.open .selects { display: flex; flex-direction: column; gap: 14px; }
 .sisi-body .icon-btn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 4px; background: transparent; color: var(--ink-70); border: 0; border-bottom: 0.7px solid var(--ink-20); font-size: 13px; font-weight: 200; letter-spacing: .06em; text-transform: uppercase; border-radius: 0; }
 .sisi-body .icon-btn::after { content: attr(data-tip); font: inherit; letter-spacing: inherit; }
 .sisi-body .icon-btn .material-symbols-outlined { font-size: 19px; }
@@ -1050,8 +1078,12 @@ html, body {
 .alat .sisi--kanan .sisi-body { max-height: calc(100vh - 260px); }
 .alat .sisi--kanan .sisi-body { overflow-y: auto; overflow-x: hidden; max-height: min(560px, calc(100vh - 220px)); /* DILEBARKAN 300 -> 376 px, diminta user. Keterangan Siklon dan ITCZ isinya baris berlajur, nama di kiri dan ambangnya di kanan, dan di 300 px lajurnya patah jadi dua baris di hampir tiap butir. Yang dilebarkan kartunya, bukan keterangannya yang dipangkas. */ width: 376px; }
 .rel .sisi { align-items: flex-start; }
-#sisi-param .sisi-body { max-height: 344px; }
-#sisi-param .sisi-body { max-height: 286px; }
+/* TINGGI PANEL PARAMETER IKUT JUMLAH TOMBOLNYA. Dulu dipatok 286px, pas untuk lima
+   tombol. 30 Nov 2026 ditambah Klorofil-a dan Zona Ikan jadi tujuh, isinya butuh 371px,
+   dan tombol terakhir terpotong di bawah tanpa ada galat apa pun. Yang menambah tombol
+   layer berikutnya WAJIB menaikkan angka ini juga. overflow-x disetel hidden sebab
+   isinya melebihi lebar kotak satu piksel dan itu memunculkan bilah geser mendatar. */
+#sisi-param .sisi-body { max-height: min(344px, 72vh); overflow-x: hidden; }
 .sisi.terbuka .sisi-spine .sisi-ico { color: var(--lime); }
 .sisi-body .panel.layers .layer-btn--half.active { background: var(--lime); border-color: var(--lime); }
 .sisi-body .panel.layers .layer-btn--half.active .material-symbols-outlined { color: var(--on-lime); }

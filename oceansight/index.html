@@ -147,6 +147,9 @@
               <button class="layer-btn" data-layer="sal" data-tip="Salinitas Permukaan">
                 <span class="material-symbols-outlined">water_drop</span> <span class="lb-txt">Salinitas</span>
               </button>
+              <button class="layer-btn" data-layer="chl" data-tip="Klorofil-a permukaan (kesuburan perairan)">
+                <span class="material-symbols-outlined">eco</span> <span class="lb-txt">Klorofil-a</span>
+              </button>
             </div>
             <!-- Buka-tutup panel kiri (Parameter + Kedalaman + Indeks Iklim). Menempel
                  di sisi kontainer Parameter, sejajar tengahnya. Desktop saja; di HP
@@ -241,6 +244,21 @@
             <span class="material-symbols-outlined ctrl-caret">expand_more</span>
           </button>
           <button id="zones-btn" class="icon-btn" aria-label="Zona indeks" data-tip="Zona Indeks"><span class="material-symbols-outlined">select_all</span></button>
+          <!-- Zona Ikan tinggal di panel FITUR, bukan di Parameter. Dia bukan besaran
+               yang diukur seperti suhu atau klorofil, dia produk turunan dari tiga
+               besaran itu. Tombolnya tetap membawa data-layer supaya setLayer dan
+               penanda aktifnya bekerja sama persis dengan tombol parameter. -->
+          <button id="fishzone-btn" class="icon-btn" aria-label="Zona potensi ikan" data-tip="Zona Ikan"><span class="material-symbols-outlined">phishing</span></button>
+          <!-- Pemilih spesies tinggal di sebelah tombolnya, bukan numpang bilah Kedalaman
+               di sidebar kiri. Zona Ikan bukan parameter, dia overlay, jadi pemilihnya
+               tidak boleh ikut hidup mati bersama parameter yang sedang tampil. -->
+          <div class="field zona-field" id="zona-spesies" hidden>
+            <div class="label-caps">SPESIES</div>
+            <div class="select-wrap">
+              <select id="spesies-select"></select>
+              <span class="material-symbols-outlined">arrow_drop_down</span>
+            </div>
+          </div>
           <button id="share-btn" class="icon-btn" aria-label="Bagikan tampilan ini" data-tip="Bagikan"><span class="material-symbols-outlined">share</span></button>
 
           <div class="model-wrap">
@@ -307,6 +325,12 @@
             </div>
             <div class="brief-chips" id="brief-chips"></div>
             <p class="brief-text" id="brief-text"></p>
+          </div>
+          <!-- Legenda overlay zona ikan. Berdiri SENDIRI di atas legenda parameter,
+               sebab dua duanya tampil berbarengan waktu overlaynya menyala. -->
+          <div class="legend-panel legend-zona" id="zona-legend" hidden>
+            <div class="legend-head mono">POTENSI</div>
+            <div class="legend legend-words legend-isi" id="zona-legend-cells"></div>
           </div>
           <div class="legend-panel">
             <div class="legend-head mono" id="legend-head">°C</div>
