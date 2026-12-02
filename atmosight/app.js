@@ -1232,6 +1232,19 @@ const PAKAI_CITRA = !!(MODEL && MODEL.satelit);
    `attribution:` di tileLayer di bawah, tapi petanya dibuat dengan
    attributionControl: false jadi tidak pernah ada yang merendernya.
    Kredit DATA-nya ada di MODELS[...].kredit, satu per model. */
+
+/* Sumber tingkat LAPISAN. Lapisan ini dipakai semua model, sebab batas
+   wilayah dan pencarian alamat tidak berubah waktu model diganti. Diisi
+   sekali seperti dua span lainnya. */
+const KREDIT_LAPISAN = "Batas wilayah \u00a9 BIG, batas negara Natural Earth, alamat \u00a9 OpenStreetMap (ODbL), OLR NOAA CPC";
+
+/* Taut ke bagian Sumber & Lisensi di halaman About. Di situ teks wajib yang
+   terlalu panjang untuk kartu, notis MIT, pernyataan ODbL, dan acknowledgment
+   NASA. Panduan atribusi OpenStreetMap membolehkan yang panjang disembunyikan
+   asal tetap bisa dicapai, dan menyebut menu About sebagai contoh yang sah. */
+const TAUT_LISENSI =
+  " \u00b7 <a class=\"kredit-lisensi\" href=\"../about/#sumber\">Sumber &amp; lisensi</a>";
+
 const KREDIT_ALAS = PAKAI_CITRA
   ? "Peta dasar \u00a9 Esri, Maxar, Earthstar Geographics"
   : "Peta dasar \u00a9 Esri";
@@ -6588,6 +6601,7 @@ function syncIsobars() {
 
 // ================= MONSUN (indikasi model GFS) =================
 // Status monsun (badge) + ARUS AMBER beranimasi = angin rata-rata musiman lewat
+
 // leaflet-velocity (warna amber, partikel lebih tebal & jarang → beda dari angin
 // putih sesaat). Medan rata-rata bersifat statik (tak ikut slider).
 async function loadMonsoon() {
@@ -7201,7 +7215,8 @@ async function init() {
     /* Kredit sumber data. Diisi sekali saja sebab ganti model memuat ulang
        halaman, lihat pendengar change pada #model-select. */
     const kd = $("kredit-data"); if (kd) kd.textContent = MODEL.kredit || "";
-    const ka = $("kredit-alas"); if (ka) ka.textContent = KREDIT_ALAS;
+    const kl = $("kredit-lapisan"); if (kl) kl.textContent = KREDIT_LAPISAN;
+    const ka = $("kredit-alas"); if (ka) ka.innerHTML = KREDIT_ALAS + TAUT_LISENSI;
     // Dropdown legenda+threshold di banner indikasi siklon.
     $("cyc-note-toggle")?.addEventListener("click", () => $("cyc-note").classList.toggle("open"));
     $("itcz-note-toggle")?.addEventListener("click", () => $("itcz-note").classList.toggle("open"));

@@ -131,6 +131,13 @@ const BASEMAPS = {
    sejajar dengan Atmosight dan Smokewatch. */
 const KREDIT_DATA = "Generated using E.U. Copernicus Marine Service Information (CMEMS, Mercator Ocean). Indeks dari NOAA OISST dan NOAA CPC, diolah ulang oleh Envirocircle.";
 const KREDIT_ALAS = "Peta dasar \u00a9 Esri";
+/* Sumber tingkat LAPISAN. Lapisan ini dipakai semua model, sebab batas wilayah
+   tidak berubah waktu model diganti. Diisi sekali seperti dua span lainnya. */
+const KREDIT_LAPISAN = "Batas wilayah \u00a9 BIG, batas negara Natural Earth, ramalan musiman SINTEX-F (JAMSTEC)";
+/* Taut ke bagian Sumber & Lisensi di halaman About, tempat teks wajib yang
+   terlalu panjang untuk kartu. */
+const TAUT_LISENSI =
+  " \u00b7 <a class=\"kredit-lisensi\" href=\"../about/#sumber\">Sumber &amp; lisensi</a>";
 /* Opsi ubin DISAMAKAN dengan Atmosight. updateWhenZooming:false menunda
    permintaan ubin sampai zoom selesai, jadi yang diminta cuma satu
    tingkat yang sudah mapan, bukan tingkat setengah jalan di tengah
@@ -226,6 +233,11 @@ function gayaAdmin() {
   }
 }
 
+/* GeoJSON mentahnya disimpan, bukan cuma dijadikan layer, sebab sarang lebah
+   zona ikan memakainya untuk MENUTUP sel yang jatuh di darat. Indonesia
+   disaring keluar dari berkas negara, jadi garis pantai Indonesia datang dari
+   berkas PROVINSI. Keduanya wajib dipakai, bukan salah satu. */
+let geoDunia = null, geoProv = null;
 async function loadAdmin() {
   const gayaNegara = { color: "#1c1b1b", weight: 1.0, opacity: 0.7, fill: false,
                        lineJoin: "round", lineCap: "round", interactive: false };
@@ -241,6 +253,7 @@ async function loadAdmin() {
       fetch(ADMIN_BASE + "idn_provinces.geojson").then((r) => (r.ok ? r.json() : null)),
     ]);
     if (dunia) {
+      geoDunia = dunia;
       worldLayer = L.geoJSON(dunia, { pane: "admin", renderer, style: gayaNegara,
                                       filter: bukanIndonesia }).addTo(map);
       worldLayerGeser = L.geoJSON(dunia, {
@@ -249,7 +262,8 @@ async function loadAdmin() {
         coordsToLatLng: (c) => L.latLng(c[1], c[0] + 360),
       }).addTo(map);
     }
-    if (prov) provLayer = L.geoJSON(prov, { pane: "admin", renderer, style: gayaProv }).addTo(map);
+    if (prov) { geoProv = prov;
+      provLayer = L.geoJSON(prov, { pane: "admin", renderer, style: gayaProv }).addTo(map); }
     gayaAdmin();
   } catch (e) {
     console.warn("Batas administrasi gagal dimuat:", e);
@@ -299,7 +313,7 @@ function renderLegend(layer) {
    sama persis, diambil yang terdekat, BUKAN dibiarkan kosong, sebab horizon zona
    dan horizon SST tidak selalu sama panjang.
    =================================================================== */
-let zonaOn = false, zonaSpesies = null, zonaOverlay = null;
+let zonaOn = false, zonaSpesies = null;
 
 function zonaInfo() { return state && state.layers && state.layers.zona; }
 function isiSpesies() {
@@ -307,8 +321,21 @@ function isiSpesies() {
   if (!sel) return;
   if (!daftar.length) { sel.innerHTML = ""; return; }
   if (!daftar.some((sp) => sp.id === zonaSpesies)) zonaSpesies = daftar[0].id;
-  sel.innerHTML = daftar.map((sp) =>
-    `<option value="${sp.id}"${sp.id === zonaSpesies ? " selected" : ""}>${sp.nama}</option>`).join("");
+  /* Lencana keyakinan ditaruh DI DALAM pilihannya, bukan sebagai baris teks
+     tersendiri, diminta pemilik supaya tidak mendempet. <option> cuma menerima
+     teks polos, jadi lencananya pakai balok, terbaca sebagai takaran kekuatan
+     tanpa satu kata pun. */
+  /* Takaran didorong ke UJUNG KANAN pilihan. Bisa dengan ganjalan spasi sebab
+     `.select-wrap select` memakai var(--font-mono), jadi tiap huruf selebar
+     sama dan kolomnya pasti sejajar. Di font proporsional cara ini tidak akan
+     bekerja, jadi kalau fontnya suatu saat diganti, ini ikut rusak. */
+  const LEBAR = 100;
+  sel.innerHTML = daftar.map((sp) => {
+    const bar = YAKIN_BALOK[sp.keyakinan] || "";
+    const isi = sp.nama + "\u00a0".repeat(Math.max(1, LEBAR - sp.nama.length - bar.length)) + bar;
+    return `<option value="${sp.id}"${sp.id === zonaSpesies ? " selected" : ""}>${isi}</option>`;
+  }).join("");
+  perbaruiIkonSpesies();
 }
 function tglFrame(f) {
   if (!f) return null;
@@ -316,6 +343,56 @@ function tglFrame(f) {
   if (f.valid_time) return f.valid_time.slice(0, 10).replace(/-/g, "");
   return null;
 }
+/* ===== Keterangan spesies zona ikan =====
+   Semua isinya SUDAH DIKIRIM backend di layers.zona, tidak ada yang dihitung di
+   sini dan tidak ada yang dikarang. Yang ditampilkan, nama latin, tingkat
+   keyakinan, kisaran kecocokan tiap parameter, lalu metode dan ambangnya.
+
+   Empat angka sst/chl/sal itu [lo0, lo1, hi1, hi0], kurva kecocokan dua sisi.
+   Nol di bawah lo0, naik jadi satu di antara lo1 dan hi1, lalu turun jadi nol
+   di atas hi0. Jadi yang dibaca orang "paling cocok lo1 sampai hi1". */
+/* Dipakai HANYA untuk aria-label, tidak pernah tampil sebagai teks di layar. */
+const YAKIN_LABEL = { kuat: "dasar kuat", sedang: "dasar sedang", lemah: "dasar lemah" };
+/* Takaran tiga balok. Penuh berarti dasar penelitiannya kuat. */
+const YAKIN_BALOK = { kuat: "\u25b0\u25b0\u25b0", sedang: "\u25b0\u25b0\u25b1", lemah: "\u25b0\u25b1\u25b1" };
+const YAKIN_IKON  = { kuat: "verified", sedang: "info", lemah: "warning" };
+function spesiesTerpilih() { return spesiesList().find((s) => s.id === zonaSpesies) || null; }
+function angkaKisaran(v, sat) {
+  if (!Array.isArray(v) || v.length < 4) return "-";
+  const f = (x) => String(x).replace(".", ",");
+  return `${f(v[1])} sampai ${f(v[2])} ${sat}, memudar di luar ${f(v[0])} dan ${f(v[3])}`;
+}
+function perbaruiIkonSpesies() {
+  const b = $("spesies-info"), sp = spesiesTerpilih();
+  if (!b) return;
+  const y = sp && sp.keyakinan;
+  b.dataset.yakin = y || "";
+  const ic = b.querySelector(".material-symbols-outlined");
+  if (ic) ic.textContent = YAKIN_IKON[y] || "help";
+  b.setAttribute("aria-label", sp ? `${sp.nama}, ${YAKIN_LABEL[y] || "keterangan"}` : "Keterangan spesies");
+  isiKartuSpesies();
+}
+function isiKartuSpesies() {
+  const k = $("spesies-kartu"), sp = spesiesTerpilih(), z = zonaInfo();
+  if (!k || !sp) return;
+  const y = sp.keyakinan;
+  let h = `<b>${sp.nama}</b> <span class="sp-latin">${sp.latin || ""}</span>`;
+  h += `<div class="sp-baris"><span>Suhu</span><span>${angkaKisaran(sp.sst, "°C")}</span></div>`;
+  h += `<div class="sp-baris"><span>Klorofil</span><span>${angkaKisaran(sp.chl, "mg/m³")}</span></div>`;
+  h += `<div class="sp-baris"><span>Salinitas</span><span>${angkaKisaran(sp.sal, "PSU")}</span></div>`;
+  if (y === "lemah") {
+    h += `<div class="sp-awas">Sumber penelitiannya saling bertentangan, dan kisarannya masih perlu
+          kalibrasi ulang. Pakai lapisan ini sebagai petunjuk kasar saja.</div>`;
+  }
+  if (z) {
+    const a = z.ambang || {};
+    h += `<div class="sp-cara">${z.metode || ""}${z.metode ? ". " : ""}Sedang mulai
+          ${String(a.sedang ?? "").replace(".", ",")}, tinggi mulai
+          ${String(a.tinggi ?? "").replace(".", ",")}. ${z.resolusi || ""}</div>`;
+  }
+  k.innerHTML = h;
+}
+
 function frameZona() {
   const z = zonaInfo();
   if (!z || !zonaSpesies) return null;
@@ -332,16 +409,199 @@ function frameZona() {
   }
   return best;
 }
+/* ===== Zona Potensi Ikan digambar SENDIRI sebagai sarang lebah =====
+   Diminta pemilik 2 Desember 2026. Tapi ini BUKAN sekadar ganti bentuk, dia
+   sekaligus memperbaiki DUA GESERAN yang membuat rasternya salah tempat.
+
+   GESERAN 1, MERCATOR, sampai 250 km di lintang Jawa.
+   L.imageOverlay merentang gambar LINEAR DI Y MERCATOR, dia cuma memproyeksikan
+   dua sudutnya lalu menarik gambarnya ke kotak piksel itu. Gambar Oceansight
+   EKUIREKTANGULAR, linear di lintang. Nisbahnya membuktikan, 3123/1563 = 1,998
+   sedangkan 260/130 = 2,0. Dengan bounds 65 LU sampai 65 LS, isinya di 7 LS
+   tergambar di 9,25 LS, meleset 250 km. Di 20 LS meleset 628 km.
+
+   GESERAN 2, SETENGAH SEL, 14 km.
+   Bounds di manifes itu PUSAT sel, bukan tepinya. Buktinya aritmetika, bujur
+   260/0,25 + 1 = 1041 sel dikali 3 piksel = 3123, pas dengan lebar gambar, dan
+   lintang 130/0,25 + 1 = 521 dikali 3 = 1563, pas dengan tingginya. Kalau bounds
+   diperlakukan sebagai tepi, hasilnya meleset setengah sel.
+
+   Jadi tepi gambar yang BENAR itu lonW-0,125 sampai lonE+0,125, dan seterusnya.
+
+   Paletnya TIDAK disentuh. Kelasnya tetap tiga, ambangnya tetap milik pipeline,
+   jadi legendanya tetap jujur. Yang berubah cuma BENTUK dan LETAK selnya. */
+const ZONA_PALET = [
+  { rgba: [0, 0, 0, 0] },            // Rendah, tidak digambar
+  { rgba: [232, 178, 60, 165] },     // Sedang
+  { rgba: [224, 83, 31, 205] },      // Tinggi
+];
+const ZONA_SEL = 0.25;      // derajat, sama dengan kisi klorofil
+const ZONA_SELA = 0.10;     // pecahan jarak antar sel
+let zonaPiksel = null, zonaPikselUrl = null, zonaMuat = null;
+
+/* Baca gambar jadi piksel. Disimpan per URL supaya ganti tanggal atau spesies
+   tidak membaca ulang gambar yang sama. */
+async function muatPikselZona(url) {
+  if (zonaPikselUrl === url && zonaPiksel) return zonaPiksel;
+  if (zonaMuat && zonaMuat.url === url) return zonaMuat.p;
+  const p = (async () => {
+    const img = new Image();
+    img.crossOrigin = "anonymous"; img.decoding = "async"; img.src = url;
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.width; c.height = img.height;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    x.drawImage(img, 0, 0);
+    return { d: x.getImageData(0, 0, img.width, img.height).data, w: img.width, h: img.height };
+  })();
+  zonaMuat = { url, p };
+  const hasil = await p;
+  zonaPiksel = hasil; zonaPikselUrl = url; zonaMuat = null;
+  return hasil;
+}
+
+/* Kelas di satu titik bumi. Dicocokkan ke warna palet TERDEKAT, bukan sama
+   persis, sebab WebP-nya ternyata lossy walau kontraknya meminta lossless, ada
+   2.788 warna bukan 3. Terdekat menyerap dengung tepinya ke kelas yang memang
+   paling dekat, jadi tidak lahir kelas keempat palsu. */
+function kelasZonaDi(px, lat, lon, b) {
+  const W0 = b.lonW - ZONA_SEL / 2, W1 = b.lonE + ZONA_SEL / 2;
+  const N0 = b.latN + ZONA_SEL / 2, S0 = b.latS - ZONA_SEL / 2;
+  let L = lon; if (L < W0) L += 360;
+  const fx = (L - W0) / (W1 - W0), fy = (N0 - lat) / (N0 - S0);
+  if (fx < 0 || fx >= 1 || fy < 0 || fy >= 1) return 0;
+  const i = ((Math.floor(fy * px.h) * px.w) + Math.floor(fx * px.w)) * 4;
+  const a = px.d[i + 3];
+  if (a < 40) return 0;
+  let best = 0, bd = Infinity;
+  for (let k = 1; k < ZONA_PALET.length; k++) {
+    const q = ZONA_PALET[k].rgba;
+    const dd = (px.d[i] - q[0]) ** 2 + (px.d[i + 1] - q[1]) ** 2
+             + (px.d[i + 2] - q[2]) ** 2 + (a - q[3]) ** 2;
+    if (dd < bd) { bd = dd; best = k; }
+  }
+  return best;
+}
+
+/* Lapisan kanvas. Kisinya dipatok di koordinat BUMI, bukan di layar, supaya
+   selnya tidak bergeser dan berkedip waktu peta digeser atau di-zoom. */
+const HeksZona = L.Layer.extend({
+  initialize() { this._px = null; this._b = null; },
+  setData(px, b) { this._px = px; this._b = b; this.redraw(); },
+  onAdd(m) {
+    this._m = m;
+    this._c = L.DomUtil.create("canvas", "leaflet-zoom-animated");
+    (m.getPane("zonaikan") || m.getPane("overlayPane")).appendChild(this._c);
+    m.on("moveend zoomend resize", this.redraw, this);
+    m.on("zoomanim", this._anim, this);
+    this.redraw();
+  },
+  onRemove(m) {
+    L.DomUtil.remove(this._c);
+    m.off("moveend zoomend resize", this.redraw, this);
+    m.off("zoomanim", this._anim, this);
+  },
+  _anim(e) {
+    const s = this._m.getZoomScale(e.zoom, this._m.getZoom());
+    const o = this._m._latLngToNewLayerPoint(this._m.getBounds().getNorthWest(), e.zoom, e.center);
+    L.DomUtil.setTransform(this._c, o, s);
+  },
+  redraw() {
+    if (!this._m || !this._c) return;
+    const m = this._m, sz = m.getSize();
+    L.DomUtil.setTransform(this._c, m.containerPointToLayerPoint([0, 0]), 1);
+    this._c.width = sz.x; this._c.height = sz.y;
+    const g = this._c.getContext("2d");
+    g.clearRect(0, 0, sz.x, sz.y);
+    if (!this._px || !this._b) return;
+    const mask = siapkanMaskDarat(m, sz);
+    const px = this._px, b = this._b, S = ZONA_SEL;
+    const vb = m.getBounds(), dy = S * 0.75, dx = S * Math.sqrt(3) / 2;
+    const j0 = Math.floor((vb.getNorth() - b.latN) / -dy) - 1;
+    const j1 = Math.ceil((vb.getSouth() - b.latN) / -dy) + 1;
+    for (let j = j0; j <= j1; j++) {
+      const lat = b.latN - j * dy;
+      if (lat > vb.getNorth() + S || lat < vb.getSouth() - S) continue;
+      const geser = (j % 2) ? dx / 2 : 0;
+      const i0 = Math.floor((vb.getWest() - b.lonW - geser) / dx) - 1;
+      const i1 = Math.ceil((vb.getEast() - b.lonW - geser) / dx) + 1;
+      for (let i = i0; i <= i1; i++) {
+        const lon = b.lonW + geser + i * dx;
+        const k = kelasZonaDi(px, lat, lon, b);
+        if (!k) continue;
+        const pt = m.latLngToContainerPoint([lat, lon]);
+        const ix = pt.x | 0, iy = pt.y | 0;
+        if (ix >= 0 && iy >= 0 && ix < sz.x && iy < sz.y
+            && mask[(iy * sz.x + ix) * 4 + 3] > 10) continue;      // pusatnya di darat
+        const r = Math.abs(m.latLngToContainerPoint([lat + S / 2, lon]).y - pt.y) * (1 - ZONA_SELA);
+        if (r < 0.6) continue;
+        const q = ZONA_PALET[k].rgba;
+        g.fillStyle = `rgba(${q[0]},${q[1]},${q[2]},${q[3] / 255})`;
+        g.beginPath();
+        for (let v = 0; v < 6; v++) {
+          const a = Math.PI / 180 * (60 * v - 90);
+          const X = pt.x + r * Math.cos(a), Y = pt.y + r * Math.sin(a);
+          v ? g.lineTo(X, Y) : g.moveTo(X, Y);
+        }
+        g.closePath(); g.fill();
+      }
+    }
+  },
+});
+/* ===== Mask daratan =====
+   KENAPA PERLU. Sel datanya 0,25 derajat, sekitar 28 km, sedangkan Jawa cuma
+   sekitar 110 km dari utara ke selatan. Jadi sel pesisir memuat laut DAN darat
+   sekaligus, dan segi enam yang digambar di sekelilingnya menimpa pulaunya.
+   Itu BUKAN geseran proyeksi, sudah diuji, titik di tengah Kalimantan, Sumatra,
+   Sulawesi, dan Papua semuanya mengembalikan transparan dengan benar. Itu murni
+   kekasaran data. Tapi peta potensi ikan yang menutupi daratan tetap keliru
+   dibaca orang, jadi selnya ditutup.
+
+   Caranya poligon daratan digambar ke kanvas bayangan seukuran layar, sekali per
+   penggambaran, lalu pusat tiap segi enam diuji ke alfa kanvas itu. Jauh lebih
+   murah daripada uji titik-dalam-poligon per sel. */
+let _maskC = null;
+function siapkanMaskDarat(m, sz) {
+  if (!_maskC) _maskC = document.createElement("canvas");
+  _maskC.width = sz.x; _maskC.height = sz.y;
+  const g = _maskC.getContext("2d", { willReadFrequently: true });
+  g.clearRect(0, 0, sz.x, sz.y);
+  g.fillStyle = "#000";
+  const gambar = (gj) => {
+    if (!gj) return;
+    for (const f of (gj.features || [])) {
+      const geo = f.geometry; if (!geo) continue;
+      const poly = geo.type === "Polygon" ? [geo.coordinates]
+                 : geo.type === "MultiPolygon" ? geo.coordinates : [];
+      for (const bagian of poly) {
+        g.beginPath();
+        for (const cincin of bagian) {
+          cincin.forEach(([lo, la], i) => {
+            const pt = m.latLngToContainerPoint([la, lo]);
+            i ? g.lineTo(pt.x, pt.y) : g.moveTo(pt.x, pt.y);
+          });
+          g.closePath();
+        }
+        g.fill("evenodd");
+      }
+    }
+  };
+  gambar(geoDunia); gambar(geoProv);
+  return g.getImageData(0, 0, sz.x, sz.y).data;
+}
+let zonaHeks = null;
+
 function gambarZona() {
   const z = zonaInfo(), fr = zonaOn ? frameZona() : null;
   if (!fr || !z || !z.bounds) {
-    if (zonaOverlay) { map.removeLayer(zonaOverlay); zonaOverlay = null; }
+    if (zonaHeks) { map.removeLayer(zonaHeks); zonaHeks = null; }
     return;
   }
-  const b = z.bounds, bounds = [[b.latS, b.lonW], [b.latN, b.lonE]];
   const url = basisUntuk("zona") + fr.png;
-  if (zonaOverlay) { zonaOverlay.setUrl(url); zonaOverlay.setBounds(bounds); }
-  else zonaOverlay = L.imageOverlay(url, bounds, { opacity: 0.88, interactive: false, pane: "zonaikan" }).addTo(map);
+  if (!zonaHeks) { zonaHeks = new HeksZona(); zonaHeks.addTo(map); }
+  muatPikselZona(url)
+    .then((px) => { if (zonaOn && zonaHeks) zonaHeks.setData(px, z.bounds); })
+    .catch(() => { /* gambar gagal dibaca, peta tetap jalan */ });
 }
 function renderZonaLegend() {
   $("zona-legend-cells").innerHTML = ZONA_CELLS.map(([label, bg, dark]) =>
@@ -357,6 +617,8 @@ function setZonaIkan(on) {
   isiSpesies();
   $("fishzone-btn").classList.toggle("active", on);
   $("zona-spesies").hidden = !on;
+  if (!on && $("spesies-kartu")) { $("spesies-kartu").hidden = true;
+    $("spesies-info")?.setAttribute("aria-expanded", "false"); }
   $("zona-legend").hidden = !on;
   if (on) renderZonaLegend();
   gambarZona();
@@ -1114,7 +1376,8 @@ function togglePlay() {
 }
 $("play-btn").addEventListener("click", togglePlay);
 { const kd = $("kredit-data"); if (kd) kd.textContent = KREDIT_DATA;
-  const ka = $("kredit-alas"); if (ka) ka.textContent = KREDIT_ALAS; }
+  const kl = $("kredit-lapisan"); if (kl) kl.textContent = KREDIT_LAPISAN;
+  const ka = $("kredit-alas"); if (ka) ka.innerHTML = KREDIT_ALAS + TAUT_LISENSI; }
 document.querySelectorAll(".layer-btn").forEach((b) => b.addEventListener("click", () => setLayer(b.dataset.layer)));
 $("index-toggle").addEventListener("click", (e) => e.currentTarget.parentElement.classList.toggle("open"));
 $("model-toggle").addEventListener("click", (e) => e.currentTarget.parentElement.classList.toggle("open"));
@@ -1165,7 +1428,17 @@ $("fs-btn").addEventListener("click", () => {
 });
 $("zones-btn").addEventListener("click", () => setZones(!zonesOn));
 $("fishzone-btn").addEventListener("click", () => setZonaIkan(!zonaOn));
-$("spesies-select").addEventListener("change", (e) => { zonaSpesies = e.target.value; gambarZona(); });
+$("spesies-select").addEventListener("change", (e) => {
+  zonaSpesies = e.target.value; gambarZona(); perbaruiIkonSpesies();
+});
+/* Kartunya tertutup bawaan, dibuka dengan klik ikonnya. Diminta pemilik supaya
+   tampilannya tidak ramai, jadi rinciannya ada tapi tidak memakan tempat. */
+$("spesies-info")?.addEventListener("click", () => {
+  const k = $("spesies-kartu"), b = $("spesies-info");
+  if (!k) return;
+  k.hidden = !k.hidden;
+  b.setAttribute("aria-expanded", String(!k.hidden));
+});
 $("share-btn").addEventListener("click", async () => {
   try { if (navigator.share) await navigator.share({ title: "Kertas Fenomena", url: location.href }); else { await navigator.clipboard.writeText(location.href); toast("Link disalin"); } } catch (_) {}
 });

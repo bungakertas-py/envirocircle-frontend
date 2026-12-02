@@ -2014,3 +2014,26 @@ body.foto-atas-terang .hero-top:not(.padat) .hero-nav a:hover {
 
 /* Ajakan main Adu Cuaca PINDAH ke ajak.css di akar. Dia sekarang muncul
    di semua halaman, dan tiga app punya style.css sendiri sendiri. */
+
+/* =====================================================================
+   SUMBER & LISENSI, halaman About
+   Bagian ini sengaja TIDAK memakai data-abt. Aturan .js-anim [data-abt]
+   memasang opacity:0 dan menunggu tween dari tentang.js, jadi elemen yang
+   tidak kebagian tween akan tembus pandang selamanya. Untuk teks atribusi
+   itu bukan cuma jelek, itu melanggar syarat lisensinya, sebab atribusi
+   tidak boleh bergantung pada JS yang berhasil jalan.
+   ===================================================================== */
+#sumber .src-intro { max-width: 760px; margin-bottom: 4px; }
+#sumber .src-blok { margin-top: 22px; max-width: 760px; }
+#sumber .src-nama {
+  margin: 0; font-size: 13px; letter-spacing: .14em;
+  font-weight: 300; text-transform: uppercase; color: var(--ink);
+}
+#sumber .src-blok .tim-bio { margin-top: 2px; }
+#sumber a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+/* Kutipan wajib pemilik lisensi. Dibedakan supaya jelas mana teks mereka dan
+   mana keterangan kita, dan supaya tidak ada yang tergoda meringkasnya. */
+#sumber .src-wajib {
+  margin: 8px 0 0; padding-left: 14px; border-left: 1px solid var(--garis);
+  font-size: 12px; line-height: 21px; font-weight: 200; color: var(--ink-50);
+}

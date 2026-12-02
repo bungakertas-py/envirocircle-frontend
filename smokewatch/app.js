@@ -872,6 +872,18 @@ const _alasOpts = {
 const ATAS_SATELIT_URL =
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const PAKAI_CITRA = !!(MODEL && MODEL.satelit);
+/* Sumber tingkat LAPISAN. Lapisan ini dipakai semua model, sebab batas
+   wilayah dan pencarian alamat tidak berubah waktu model diganti. Diisi
+   sekali seperti dua span lainnya. */
+const KREDIT_LAPISAN = "Batas wilayah \u00a9 BIG, batas negara Natural Earth, alamat \u00a9 OpenStreetMap (ODbL), titik api NASA FIRMS, penduduk Kepmendagri via Wikipedia";
+
+/* Taut ke bagian Sumber & Lisensi di halaman About. Di situ teks wajib yang
+   terlalu panjang untuk kartu, notis MIT, pernyataan ODbL, dan acknowledgment
+   NASA. Panduan atribusi OpenStreetMap membolehkan yang panjang disembunyikan
+   asal tetap bisa dicapai, dan menyebut menu About sebagai contoh yang sah. */
+const TAUT_LISENSI =
+  " \u00b7 <a class=\"kredit-lisensi\" href=\"../about/#sumber\">Sumber &amp; lisensi</a>";
+
 const darkBase = L.tileLayer(PAKAI_CITRA ? ATAS_SATELIT_URL
   : "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
   /* Diredupkan lewat kelas waktu alasnya citra, alasan sama dengan di
@@ -4264,10 +4276,11 @@ async function init() {
     /* Kredit sumber data. Diisi sekali saja sebab ganti model memuat ulang
        halaman. Alasnya ikut PAKAI_CITRA, sama dengan tileLayer di atas. */
     const kd = $("kredit-data"); if (kd) kd.textContent = (MODEL && MODEL.kredit) || "";
+    const kl = $("kredit-lapisan"); if (kl) kl.textContent = KREDIT_LAPISAN;
     const ka = $("kredit-alas");
-    if (ka) ka.textContent = (MODEL && MODEL.satelit)
+    if (ka) ka.innerHTML = ((MODEL && MODEL.satelit)
       ? "Peta dasar \u00a9 Esri, Maxar, Earthstar Geographics"
-      : "Peta dasar \u00a9 Esri";
+      : "Peta dasar \u00a9 Esri") + TAUT_LISENSI;
     window.addEventListener("resize", placeFreshBadge);
     // Dropdown legenda+threshold di banner indikasi siklon.
     $("cyc-note-toggle")?.addEventListener("click", () => $("cyc-note").classList.toggle("open"));

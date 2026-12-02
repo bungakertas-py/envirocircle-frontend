@@ -4482,6 +4482,13 @@ body { font-weight: 200; }
   pointer-events: none;
 }
 .kredit-alas { display: block; margin-top: 2px; color: rgba(255, 255, 255, .42); }
+/* Taut ke halaman lisensi. pointer-events WAJIB dikembalikan, sebab .kredit
+   induknya memasang none supaya kartunya tidak menghalangi geser peta. Tanpa
+   baris ini tautnya kelihatan tapi tidak bisa diklik sama sekali. */
+.kredit-lisensi {
+  pointer-events: auto; color: inherit;
+  text-decoration: underline; text-underline-offset: 2px;
+}
 /* Panel titik terbuka, legendanya menciut, kartu ini ikut menciut supaya
    tetap sepadan. Kelas .mb-buka dipasang ukurPanelBawah(). */
 .mb-buka .kredit {
@@ -4554,3 +4561,4 @@ body { font-weight: 200; }
    Sudah berlaku sejak dulu untuk model yang katalognya tanpa `akurasi`,
    dan ketahuan waktu lencana sonde ditambahkan. */
 #acc-badge[hidden], #acc-badge-sonde[hidden] { display: none; }
+

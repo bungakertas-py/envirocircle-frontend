@@ -233,6 +233,84 @@
         </div>
       </div>
     </section>
+
+    <!-- SUMBER & LISENSI. Sengaja TANPA data-abt di mana pun di dalam sini.
+         .js-anim [data-abt] memasang opacity:0 lalu menunggu tween dari
+         tentang.js, dan teks atribusi tidak boleh ikut hilang kalau JS gagal
+         jalan. Jadi seluruh bagian ini HTML statis.
+
+         Paragraf .src-wajib itu kalimat yang DITUNTUT pemilik lisensinya,
+         bukan parafrase kita. Jangan diringkas, jangan diperhalus. -->
+    <section id="sumber">
+      <div class="wrap">
+        <div class="bag-head">
+          <h2 class="bag-judul">Sumber &amp; Lisensi</h2>
+          <span class="bag-jumlah">11 sumber</span>
+        </div>
+
+        <p class="tim-bio src-intro">Peta Envirocircle dibangun di atas data terbuka. Bagian ini menyebut asal tiap lapisan dan memuat syarat lisensi yang diminta pemiliknya. Kutipan di dalam kotak bergaris adalah teks wajib dari pemilik lisensi, bukan ringkasan kami.</p>
+
+        <div class="src-blok">
+          <h3 class="src-nama">Batas wilayah Indonesia</h3>
+          <p class="tim-bio">Batas 38 provinsi, dari <a href="https://github.com/ardian28/GeoJson-Indonesia-38-Provinsi" target="_blank" rel="noopener">ardian28/GeoJson-Indonesia-38-Provinsi</a> dengan lisensi MIT. Shapefile aslinya terbitan Badan Informasi Geospasial, <a href="https://geoservice.big.go.id" target="_blank" rel="noopener">geoservice.big.go.id</a>. Lisensi MIT mewajibkan notis hak cipta dan izinnya disertakan, dan teks penuhnya ada di repositori di atas.</p>
+        </div>
+
+        <div class="src-blok">
+          <h3 class="src-nama">Batas negara</h3>
+          <p class="tim-bio">Natural Earth 50m. Natural Earth melepaskan datanya ke domain publik dan tidak mewajibkan atribusi. Kami menyebutnya karena memang dipakai, bukan karena diminta. <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">naturalearthdata.com</a></p>
+        </div>
+
+        <div class="src-blok">
+          <h3 class="src-nama">Pencarian alamat</h3>
+          <p class="tim-bio">Nama tempat dari koordinat memakai layanan Nominatim milik OpenStreetMap. Dipanggil hanya waktu pengguna menekan tombol lokasi, bukan secara sistematis.</p>
+          <p class="src-wajib">Data &copy; OpenStreetMap contributors, tersedia di bawah Open Database License (ODbL) 1.0. Keterangan lisensinya di <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap.org/copyright</a> dan <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">opendatacommons.org/licenses/odbl/1-0</a></p>
+        </div>
+
+        <div class="src-blok">
+          <h3 class="src-nama">Titik api</h3>
+          <p class="tim-bio">Deteksi titik panas VIIRS 375 meter dari satelit NOAA-21, lewat NASA FIRMS (LANCE). Dipakai di Smokewatch. Datanya berlisensi CC0.</p>
+          <p class="src-wajib">We acknowledge the use of data and/or imagery from NASA&rsquo;s Fire Information for Resource Management System (FIRMS), part of NASA&rsquo;s Land, Atmosphere Near real-time Capability for Earth observations (LANCE) and NASA&rsquo;s Earth Science Data and Information System (ESDIS).</p>
+        </div>
+
+        <div class="src-blok">
+          <h3 class="src-nama">Jumlah penduduk</h3>
+          <p class="tim-bio">Angka penduduk 514 kabupaten dan kota, dihimpun dari Wikipedia Indonesia kolom Jumlah Penduduk, yang bersumber pada Kepmendagri 2025. Dipakai Smokewatch untuk menghitung paparan. Teks Wikipedia tersedia di bawah <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>
+        </div>
+
+        <div class="src-blok">
+          <h3 class="src-nama">Daftar kabupaten dan kota</h3>
+          <p class="tim-bio">Nama dan koordinat 514 kabupaten dan kota, dipakai untuk pencarian wilayah. <strong>Asal berkas ini tidak tercatat.</strong> Berkas penduduk yang sejajar dengannya menyebut Wikipedia dan Kepmendagri 2025, jadi kemungkinan besar keduanya dipanen bersama dari tabel yang sama. Itu dugaan, bukan kepastian, dan kami menuliskannya apa adanya daripada mengaku tahu. Keterangan ini akan diperbaiki begitu asalnya dipastikan.</p>
+        </div>
+
+        <div class="src-blok">
+          <h3 class="src-nama">Indeks MJO</h3>
+          <p class="tim-bio">Dihitung dari radiasi gelombang panjang keluar (OLR) blended milik NOAA Climate Prediction Center, dipadukan dengan angin analisis GFS. Zona dan amplitudonya dihitung ulang oleh Envirocircle, bukan diambil dari indeks RMM resmi.</p>
+        </div>
+
+        <div class="src-blok">
+          <h3 class="src-nama">Ramalan musiman ENSO</h3>
+          <p class="tim-bio">Prakiraan musiman Ni&ntilde;o 3.4 di Oceansight berasal dari model SINTEX-F milik <a href="https://www.jamstec.go.jp/virtualearth/general/en/index.html" target="_blank" rel="noopener">JAMSTEC</a>. Indeks pengamatannya sendiri dihitung dari suhu muka laut, bukan dari SINTEX-F.</p>
+        </div>
+
+        <div class="src-blok">
+          <h3 class="src-nama">Peta dasar dan label</h3>
+          <p class="tim-bio">Ubin peta dasar, label, dan citra satelit dari Esri ArcGIS Online, layanan World Dark Gray, World Light Gray, dan World Imagery. Kredit ringkasnya juga tampil di kartu sumber di atas legenda tiap peta.</p>
+          <p class="src-wajib">Peta dasar &copy; Esri. Citra satelit &copy; Esri, Maxar, Earthstar Geographics. Sumber lengkap dideklarasikan oleh layanannya sendiri, mencakup antara lain USGS, NGA, NASA, CGIAR, Airbus DS, dan Intermap.</p>
+        </div>
+
+        <div class="src-blok">
+          <h3 class="src-nama">Model cuaca dan kualitas udara</h3>
+          <p class="tim-bio">Sumber tiap model disebut di kartu sumber pada peta yang bersangkutan, sebab syaratnya berbeda beda. GFS milik NOAA/NCEP (domain publik), ECMWF IFS open data, WRF-Chem yang dijalankan Envirocircle di server ITERA, citra Himawari-9 milik JMA lewat ember terbuka NOAA, CAMS, dan CMEMS.</p>
+          <p class="src-wajib">Based on data and products of the European Centre for Medium-Range Weather Forecasts (ECMWF), lisensi CC BY 4.0. Generated using Copernicus Atmosphere Monitoring Service Information. Generated using E.U. Copernicus Marine Service Information.</p>
+        </div>
+
+        <div class="src-blok">
+          <h3 class="src-nama">Perangkat lunak</h3>
+          <p class="tim-bio">Leaflet dan leaflet-velocity (BSD dan MIT), proj4js, shpjs, dan JSZip (MIT), GSAP dengan ScrollTrigger, serta huruf Geologica dan Material Symbols lewat Google Fonts (SIL Open Font License dan Apache 2.0).</p>
+        </div>
+
+      </div>
+    </section>
   </main>
 
   <footer>

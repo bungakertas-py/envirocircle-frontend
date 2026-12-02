@@ -253,7 +253,16 @@
                di sidebar kiri. Zona Ikan bukan parameter, dia overlay, jadi pemilihnya
                tidak boleh ikut hidup mati bersama parameter yang sedang tampil. -->
           <div class="field zona-field" id="zona-spesies" hidden>
-            <div class="label-caps">SPESIES</div>
+            <!-- Ikon keyakinan. Backend mengirim `keyakinan` per spesies, kuat,
+                 sedang, atau lemah, dan untuk tenggiri dia menyebut sumbernya
+                 SALING BERTENTANGAN dan perlu kalibrasi ulang. Tanpa penanda,
+                 ketiga spesies kelihatan sama berwibawa di layar. Ikonnya kecil
+                 supaya tidak meramaikan, rinciannya disembunyikan di balik klik. -->
+            <div class="label-caps zona-caps">SPESIES
+              <button type="button" id="spesies-info" class="sp-ikon" aria-label="Keterangan spesies"
+                      aria-expanded="false"><span class="material-symbols-outlined">help</span></button>
+            </div>
+            <div id="spesies-kartu" class="sp-kartu" hidden></div>
             <div class="select-wrap">
               <select id="spesies-select"></select>
               <span class="material-symbols-outlined">arrow_drop_down</span>
@@ -314,6 +323,10 @@
                Kontrol itu dibuang, kreditnya kini semua di sini. -->
           <div class="kredit">
             <span id="kredit-data"></span>
+            <!-- Sumber tingkat LAPISAN, bukan milik model mana pun, jadi isinya
+                 sama untuk semua model. Kelas .kredit-alas dipakai ulang sebab
+                 gayanya memang yang dibutuhkan, block dan lebih redup. -->
+            <span class="kredit-alas" id="kredit-lapisan"></span>
             <span class="kredit-alas" id="kredit-alas"></span>
           </div>
           <!-- Ringkasan awam otomatis: kondisi ENSO/IOD kini + kecenderungan untuk Indonesia.

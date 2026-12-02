@@ -2462,9 +2462,49 @@ body { font-weight: 200; }
   pointer-events: none;
 }
 .kredit-alas { display: block; margin-top: 2px; color: rgba(255, 255, 255, .42); }
+/* Taut ke halaman lisensi. pointer-events WAJIB dikembalikan, sebab .kredit
+   induknya memasang none supaya kartunya tidak menghalangi geser peta. Tanpa
+   baris ini tautnya kelihatan tapi tidak bisa diklik sama sekali. */
+.kredit-lisensi {
+  pointer-events: auto; color: inherit;
+  text-decoration: underline; text-underline-offset: 2px;
+}
 @media (max-width: 640px) {
   /* Dipatok ke lebar JENDELA, bukan 100% induknya. Di HP .legend-col jadi
      display:block di dalam .ui-bottom yang bermargin -20px, jadi 100% di
      sini lebih lebar dari layar dan barisnya terpotong tepi kanan. */
   .kredit { max-width: calc(100vw - 24px); margin-bottom: 4px; font-size: 8px; line-height: 1.4; }
 }
+
+/* ===== Ikon keyakinan spesies zona ikan =====
+   Warnanya IKUT tingkat keyakinan yang dikirim backend, bukan dipilih sendiri,
+   supaya tidak ada tafsir di tengah jalan. Kartunya tertutup secara bawaan,
+   diminta pemilik supaya tampilannya tidak ramai. */
+.zona-caps { display: flex; align-items: center; gap: 6px; }
+.sp-ikon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; padding: 0; border: 0; background: transparent;
+  color: var(--ink-50); cursor: pointer; line-height: 1;
+}
+.sp-ikon .material-symbols-outlined { font-size: 15px; }
+.sp-ikon:hover { color: var(--ink); }
+.sp-ikon[data-yakin="kuat"]   { color: #2e7d53; }
+.sp-ikon[data-yakin="sedang"] { color: #b07a1e; }
+.sp-ikon[data-yakin="lemah"]  { color: #b3372c; }
+.sp-kartu {
+  margin-top: 6px; padding: 8px 10px;
+  background: var(--paper); border: 0.7px solid var(--ink-20);
+  font-family: var(--font-ui); font-size: 11px; line-height: 1.55; color: var(--ink-70);
+  max-width: 232px;
+}
+.sp-kartu b { font-weight: 400; color: var(--ink); }
+.sp-kartu .sp-latin { font-style: italic; color: var(--ink-50); }
+.sp-kartu .sp-baris { display: flex; gap: 8px; margin-top: 3px; }
+.sp-kartu .sp-baris span:first-child { width: 58px; flex: none; color: var(--ink-50); }
+/* Catatan khusus untuk spesies berkeyakinan lemah. Kalimatnya dari backend,
+   jangan diperhalus, dia memang peringatan. */
+.sp-kartu .sp-awas {
+  margin-top: 7px; padding-left: 8px; border-left: 2px solid #b3372c;
+  color: var(--ink-70);
+}
+.sp-kartu .sp-cara { margin-top: 7px; color: var(--ink-50); font-size: 10px; }

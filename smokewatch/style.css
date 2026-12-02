@@ -4236,6 +4236,13 @@ body { font-weight: 200; }
   pointer-events: none;
 }
 .kredit-alas { display: block; margin-top: 2px; color: rgba(255, 255, 255, .42); }
+/* Taut ke halaman lisensi. pointer-events WAJIB dikembalikan, sebab .kredit
+   induknya memasang none supaya kartunya tidak menghalangi geser peta. Tanpa
+   baris ini tautnya kelihatan tapi tidak bisa diklik sama sekali. */
+.kredit-lisensi {
+  pointer-events: auto; color: inherit;
+  text-decoration: underline; text-underline-offset: 2px;
+}
 @media (max-width: 640px) {
   /* Dipatok ke lebar JENDELA, bukan 100% induknya. Di HP .legend-col jadi
      display:block di dalam .ui-bottom yang bermargin -20px, jadi 100% di
